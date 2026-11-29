@@ -1,4 +1,4 @@
-"""Customer Churn Intelligence dashboard.
+"""Customer Churn Intelligence dashboard — world-class executive UI.
 
 Run from the project root:  python -m streamlit run dashboard/app.py
 Tip: place the supplied .streamlit/config.toml in your repo so Streamlit's
@@ -25,6 +25,8 @@ from dashboard import whatif_tab  # noqa: E402
 from dashboard import subgroups_tab  # noqa: E402
 from dashboard import comparison_tab  # noqa: E402
 from dashboard import survival_tab  # noqa: E402
+from dashboard import personas_tab  # noqa: E402
+
 
 
 from dashboard.data import load_dashboard_data  # noqa: E402
@@ -58,7 +60,7 @@ CSS = """
   /* Rich Charcoal chrome */
   --charcoal:#18181B; --charcoal-2:#27272A; --charcoal-3:#3F3F46;
   /* Warm Stone surfaces */
-  --canvas:#F4F3EF; --surface:#FFFFFF; --surface-2:#FAF9F6; --surface-3:#F0EFEB;
+  --canvas:#F6F6F4; --surface:#FFFFFF; --surface-2:#FAF9F6; --surface-3:#F0EFEB;
   --border:#E4E4E7; --border-strong:#CBD5E1;
   --text:#111827; --text-2:#3F3F46; --muted:#52525B; --muted-2:#71717A;
   --crimson:#DC2626; --crimson-d:#B91C1C;
@@ -90,7 +92,7 @@ header[data-testid="stHeader"] { background: var(--canvas) !important; border-bo
 .block-container { padding-top:5rem; padding-bottom:2rem; max-width:1440px; }
 html, body, [class*="css"] { font-family:'Inter',system-ui,sans-serif; }
 h1, h2, h3, .hero h1, .sec h3, .sb-head { font-family:'Plus Jakarta Sans','Inter',sans-serif; }
-.kpi .v, .sb-badge b, .hero .pill b, .insight,
+.kpi .v, .sb-badge b, .ws-meta,
 [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
 
 /* ---- Scrollbar ---- */
@@ -234,73 +236,64 @@ li[role="option"][aria-selected="true"],
 input[type="checkbox"] { accent-color:var(--teal); }
 [role="switch"][aria-checked="true"] > div { background:var(--teal) !important; }
 
-/* ============ SIDEBAR vertical NAVIGATION (st.radio → nav menu) ============
-   The 12 pages live here as full-width, wrapping items so every label (incl.
-   "Survival & Value") is fully visible — never clipped. Active page = soft
-   teal tint + crisp white text + teal left accent bar; inactive = silver
-   (#CBD5E1) with a subtle hover. The radio circle is hidden for a clean list. */
-[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] {
-  display:flex; flex-direction:column; gap:.1rem; width:100%; }
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-  display:flex; align-items:center; gap:.5rem; width:100%;
-  padding:.34rem .6rem; border-radius:8px; cursor:pointer;
-  white-space:normal; word-break:break-word; line-height:1.2;
-  border:1px solid transparent; border-left:3px solid transparent;
-  margin:0; transition:background .15s ease, color .15s ease, border-color .15s ease; }
-[data-testid="stSidebar"] [data-testid="stRadio"] label,
-[data-testid="stSidebar"] [data-testid="stRadio"] label * {
-  color:#CBD5E1 !important; font-size:.8rem; font-weight:500; }
-[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-  background:rgba(255,255,255,.06); }
-[data-testid="stSidebar"] [data-testid="stRadio"] label:hover,
-[data-testid="stSidebar"] [data-testid="stRadio"] label:hover * {
-  color:#FFFFFF !important; }
-/* ACTIVE page — soft teal tint + crisp white text + teal left accent bar */
-[data-testid="stSidebar"] [data-testid="stRadio"] label[aria-checked="true"],
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has([aria-checked="true"]) {
-  background:rgba(13,148,136,.22) !important; border-left:3px solid #0D9488 !important; }
-[data-testid="stSidebar"] [data-testid="stRadio"] label[aria-checked="true"],
-[data-testid="stSidebar"] [data-testid="stRadio"] label[aria-checked="true"] *,
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has([aria-checked="true"]),
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has([aria-checked="true"]) * {
-  color:#FFFFFF !important; font-weight:600; }
-/* hide the radio circle for a clean nav look (keyboard a11y stays) */
-[data-testid="stSidebar"] [data-testid="stRadio"] label [data-baseweb="radio"],
-[data-testid="stSidebar"] [data-testid="stRadio"] label input[type="radio"] { display:none !important; }
+/* ============ SIDEBAR vertical NAVIGATION (grouped button links, no circles) ============
+   12 pages in 3 micro-groups (OVERVIEW / DECISIONING / MODEL & DATA). Each
+   item is a full-width button; the ACTIVE page is a disabled button styled as
+   a #27272A fill + crisp #FFFFFF text + #0D9488 left indicator. Inactive items
+   are silver (#CBD5E1) with a #27272A hover. Single-select is guaranteed
+   because only the current page is disabled. Filters persist (no page reload). */
+.sb-grp { color:#71717A !important; font-size:.6rem; font-weight:700;
+  letter-spacing:.13em; text-transform:uppercase; margin:.45rem 0 .2rem;
+  padding-left:.75rem; }
+[data-testid="stSidebar"] .stButton { margin-bottom:.05rem; }
+[data-testid="stSidebar"] .stButton > button {
+  background:transparent !important; color:#CBD5E1 !important;
+  border:none !important; border-left:3px solid transparent !important;
+  border-radius:8px !important; font-weight:500 !important; font-size:.8rem !important;
+  padding:.26rem .6rem !important; text-align:left !important;
+  box-shadow:none !important; height:auto !important; line-height:1.15 !important;
+  width:100% !important; transition:background .14s ease, color .14s ease !important;
+}
+/* force left alignment through BaseWeb's inner button wrapper — no centered text.
+   Group labels sit at .75rem left to align with item text (3px indicator + .6rem padding). */
+[data-testid="stSidebar"] .stButton [data-baseweb="button"],
+[data-testid="stSidebar"] .stButton button > div,
+[data-testid="stSidebar"] .stButton button > span {
+  text-align:left !important; justify-content:flex-start !important;
+  align-items:center !important; width:100% !important; }
+[data-testid="stSidebar"] .stButton > button:hover {
+  background:#27272A !important; color:#FFFFFF !important; transform:none !important; }
+/* ACTIVE page = disabled button — #27272A fill, white text, teal left indicator */
+[data-testid="stSidebar"] .stButton > button[disabled],
+[data-testid="stSidebar"] .stButton > button[aria-disabled="true"] {
+  background:#27272A !important; color:#FFFFFF !important; font-weight:600 !important;
+  border-left:3px solid #0D9488 !important; opacity:1 !important; cursor:default !important; }
 
-/* ============ HERO — compact, glassmorphic icon, export button ============ */
-.hero {
-  position:relative; overflow:hidden; display:flex; align-items:center;
-  justify-content:space-between; gap:1.2rem;
-  background:linear-gradient(120deg,#18181B 0%, #27272A 100%);
-  color:#FAFAFA; padding:1.35rem 1.7rem; border-radius:18px; margin-bottom:1rem; box-shadow:var(--sh-lg);
+/* ============ WORKSPACE HEADER — crisp, on the warm canvas (no dark box) ============ */
+.ws-header {
+  display:flex; align-items:flex-end; justify-content:space-between; gap:1.5rem;
+  padding:.1rem 0 .9rem; margin-bottom:.4rem; border-bottom:1px solid #E4E4E7;
 }
-.hero::after {
-  content:""; position:absolute; right:-90px; top:-90px; width:300px; height:300px;
-  background:radial-gradient(closest-side, rgba(15,118,110,.32), transparent 70%); pointer-events:none; }
-.hero-main { display:flex; align-items:center; gap:1rem; position:relative; z-index:1; min-width:0; }
-.hero-icon {
-  width:46px; height:46px; flex-shrink:0; border-radius:13px;
-  background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18);
-  backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; color:#FAFAFA;
+.ws-title { min-width:0; }
+.ws-header h1 {
+  margin:0; font-size:22px; font-weight:600; letter-spacing:-0.02em; color:#111827;
+  line-height:1.15; font-family:'Plus Jakarta Sans','Inter',sans-serif;
 }
-.hero-icon svg { width:24px; height:24px; }
-.hero-text { min-width:0; }
-.hero h1 { margin:0; font-size:1.6rem; color:#FAFAFA; letter-spacing:-.02em; font-weight:700; }
-.hero p { margin:.4rem 0 0; opacity:.82; font-size:.9rem; max-width:760px; line-height:1.45; }
-.hero .pills { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.85rem; }
-.hero .pill { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14);
-  backdrop-filter:blur(6px); padding:.28rem .75rem; border-radius:999px;
-  font-size:.74rem; font-weight:600; color:#D4D4D8; }
-.hero .pill b { color:#FAFAFA; font-weight:700; }
-.hero-export {
-  flex-shrink:0; position:relative; z-index:1; display:inline-flex; align-items:center; gap:.45rem;
-  background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.22); backdrop-filter:blur(8px);
-  color:#FAFAFA !important; font-size:.82rem; font-weight:600; padding:.55rem .95rem; border-radius:10px;
-  text-decoration:none; transition:all .18s ease; cursor:pointer;
+.ws-sub { margin:.3rem 0 0; font-size:.85rem; color:#52525B; line-height:1.4; }
+.ws-right { display:flex; align-items:center; gap:1rem; flex-shrink:0; }
+.ws-meta {
+  font-family:'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, monospace;
+  font-size:.76rem; color:#52525B; font-variant-numeric:tabular-nums; white-space:nowrap;
 }
-.hero-export:hover { background:rgba(255,255,255,.18); transform:translateY(-1px); }
-.hero-export svg { width:16px; height:16px; }
+.ws-meta b { color:#111827; font-weight:600; }
+.ws-export {
+  display:inline-flex; align-items:center; gap:.45rem;
+  background:#FFFFFF; border:1px solid #D4D4D8; color:#111827 !important;
+  font-size:.82rem; font-weight:600; padding:.5rem .9rem; border-radius:8px;
+  text-decoration:none; transition:border-color .15s ease, color .15s ease; cursor:pointer;
+}
+.ws-export:hover { border-color:#0D9488; color:#0D9488 !important; }
+.ws-export svg { width:15px; height:15px; }
 
 /* ============ TABS — clean text, white pill active, teal text/icon ============ */
 .stTabs [data-baseweb="tab-list"] {
@@ -317,36 +310,27 @@ input[type="checkbox"] { accent-color:var(--teal); }
   box-shadow:0 1px 2px rgba(24,24,27,.06), 0 4px 12px -4px rgba(13,148,136,.18) !important; }
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display:none; }
 
-/* ============ KPI cards — Warm Stone: crisp white + soft warm sheen ============
-   Unified #FFFFFF surface with a subtle #FAF9F6 warm top sheen and 1px #E4E4E7
-   border on ALL cards. The 5 Portfolio cards are differentiated ONLY by their
-   icon badge + bottom insight pill (accent colors set per-card via --c / --c2).
-   Text stays fully dark & legible: #111827 numbers, #3F3F46 labels, #52525B sub. */
+/* ============ KPI metric row — crisp, low-elevation (#FFFFFF, 1px #E4E4E7) ============
+   No pastel icon boxes, no bottom pill badges. Large tabular-nums number
+   (#111827, weight 600), muted label, inline context with a subtle semantic
+   accent (#DC2626 churn/high-risk, #D97706 rate, #0D9488 healthy). */
 .kpi {
-  position:relative; background:linear-gradient(180deg,#FAF9F6 0%,#FFFFFF 34%);
-  border:1px solid #E4E4E7; border-radius:var(--r); padding:.95rem 1rem .9rem;
-  box-shadow:var(--sh); transition:transform .2s ease, box-shadow .2s ease; height:100%;
+  background:#FFFFFF; border:1px solid #E4E4E7; border-radius:10px;
+  padding:.85rem .95rem; box-shadow:0 1px 2px rgba(24,24,27,.04); height:100%;
+  transition:box-shadow .2s ease, border-color .2s ease;
 }
-.kpi:hover { transform:translateY(-3px); box-shadow:var(--sh-lg); }
-.kpi .ic { width:34px; height:34px; border-radius:9px; display:flex; align-items:center;
-  justify-content:center; margin-bottom:.6rem; color:var(--c);
-  background:color-mix(in srgb, var(--c) 13%, #FFFFFF); }
-.kpi .ic svg { width:18px; height:18px; }
-.kpi .l { font-size:.68rem; color:#3F3F46; text-transform:uppercase;
-  letter-spacing:.06em; font-weight:600; }
-.kpi .v { font-size:1.7rem; font-weight:700; color:#111827; line-height:1.1;
-  margin-top:.15rem; letter-spacing:-.01em; }
-.kpi .s { font-size:.73rem; color:#52525B; margin-top:.2rem; }
-.kpi .insight { display:inline-block; margin-top:.55rem; font-size:.7rem; font-weight:600;
-  color:var(--c2); background:color-mix(in srgb, var(--c) 9%, #FFFFFF);
-  border:1px solid color-mix(in srgb, var(--c) 22%, #E4E4E7);
-  border-radius:999px; padding:.18rem .55rem; }
+.kpi:hover { border-color:#D4D4D8; box-shadow:0 2px 8px rgba(24,24,27,.07); }
+.kpi .l { font-size:.66rem; color:#71717A; text-transform:uppercase;
+  letter-spacing:.07em; font-weight:600; }
+.kpi .v { font-size:1.65rem; font-weight:600; color:#111827; line-height:1.15;
+  margin-top:.3rem; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
+.kpi .s { font-size:.74rem; color:#71717A; margin-top:.35rem; line-height:1.35; }
+.kpi .ctx { font-weight:600; }
 
-/* ============ Section header — single teal accent, sharp title ============ */
-.sec { display:flex; align-items:center; gap:.6rem; margin:1.5rem 0 .55rem; }
-.sec .bar { width:3px; height:18px; border-radius:3px; background:var(--teal); flex-shrink:0; }
-.sec h3 { margin:0; font-size:16px; color:#111827; font-weight:600; line-height:1.25; letter-spacing:-.01em; }
-.sec span { font-size:13px; color:#52525B; }
+/* ============ Section header — clean typography + 1px hairline divider ============ */
+.sec { margin:1.6rem 0 .7rem; padding-bottom:.55rem; border-bottom:1px solid #E4E4E7; }
+.sec h3 { margin:0; font-size:15px; color:#111827; font-weight:600; line-height:1.2; letter-spacing:-0.01em; }
+.sec span { display:block; font-size:12.5px; color:#71717A; margin-top:.15rem; }
 
 /* ============ Chart cards ============ */
 [data-testid="stPlotlyChart"] { background:#FFFFFF; border:1px solid #E4E4E7;
@@ -433,6 +417,34 @@ ICON_ARROW_DOWN = (f'<svg viewBox="0 0 24 24" {_SVG}><line x1="12" y1="5" x2="12
 
 
 # ---------- Small helpers ----------
+# Snake_case → human chart labels. Applied centrally in show() so every chart
+# benefits even though the figures are built in dashboard/charts.py (which is
+# not editable here). "contract" → "Contract Type" per the design spec.
+_CHART_LABELS = {
+    "tenure_band": "Tenure Band", "risk_level": "Risk Level", "contract": "Contract Type",
+    "internet_service": "Internet Service", "payment_method": "Payment Method",
+    "tenure_months": "Tenure (Months)", "tenure": "Tenure (Months)",
+    "monthly_charges": "Monthly Charges", "churn_probability": "Churn Probability",
+    "churn_rate": "Churn Rate", "revenue_at_risk": "Revenue at Risk",
+    "customer_id": "Customer ID", "tech_support": "Tech Support",
+    "online_security": "Online Security", "count": "Count", "churn": "Churn",
+    "probability": "Probability", "shap_value": "SHAP Value", "feature": "Feature",
+    "value": "Value", "impact": "Impact",
+}
+
+
+def _humanize_label(text):
+    """tenure_band → Tenure Band; leave already-human labels untouched."""
+    if not isinstance(text, str) or not text:
+        return text
+    key = text.strip().lower()
+    if key in _CHART_LABELS:
+        return _CHART_LABELS[key]
+    if "_" in text:
+        return " ".join(w.capitalize() for w in text.split("_"))
+    return text
+
+
 def show(fig) -> None:
     """Plotly chart: Warm Stone polish — transparent paper (white #FFFFFF card
     shows), warm plot canvas (#FAF9F6) on cartesian charts with clean light
@@ -469,6 +481,26 @@ def show(fig) -> None:
                 _tr.marker.line.color = "#FFFFFF"
     except Exception:
         pass
+    # humanize snake_case axis / legend / trace labels (tenure_band → Tenure Band)
+    try:
+        for _ax in ("xaxis", "yaxis", "xaxis2", "yaxis2", "xaxis3", "yaxis3"):
+            _axo = getattr(fig.layout, _ax, None)
+            if _axo is not None and getattr(_axo.title, "text", None):
+                _axo.title.text = _humanize_label(_axo.title.text)
+        _leg = fig.layout.legend
+        if _leg is not None and getattr(_leg.title, "text", None):
+            _leg.title.text = _humanize_label(_leg.title.text)
+        for _tr in fig.data:
+            _nm = getattr(_tr, "name", None)
+            if isinstance(_nm, str):
+                _hn = _humanize_label(_nm)
+                if _hn != _nm:
+                    _tr.name = _hn
+            _cb = getattr(getattr(_tr, "marker", None), "colorbar", None)
+            if _cb is not None and getattr(_cb.title, "text", None):
+                _cb.title.text = _humanize_label(_cb.title.text)
+    except Exception:
+        pass
     try:
         st.plotly_chart(fig, width="stretch")
     except TypeError:
@@ -484,25 +516,31 @@ def show_table(frame: pd.DataFrame) -> None:
 
 def kpi(column, label: str, value: str, sub: str, color: str, icon: str = "",
         color2: str = "", insight: str = "") -> None:
-    color2 = color2 or color
-    insight_html = f'<div class="insight">{insight}</div>' if insight else ""
+    # icon / color2 kept for call compatibility; the redesigned card uses a
+    # crisp white surface, a tabular-nums number, and an inline semantic accent.
+    ctx = (f' · <span class="ctx" style="color:{color}">{insight}</span>'
+           if insight else "")
     column.markdown(
-        f'<div class="kpi" style="--c:{color};--c2:{color2}">'
-        f'<div class="ic">{icon}</div>'
-        f'<div class="l">{label}</div><div class="v">{value}</div>'
-        f'<div class="s">{sub}</div>{insight_html}</div>', unsafe_allow_html=True)
+        f'<div class="kpi"><div class="l">{label}</div>'
+        f'<div class="v">{value}</div>'
+        f'<div class="s">{sub}{ctx}</div></div>', unsafe_allow_html=True)
 
 
 def section(title: str, subtitle: str = "", icon: str = "") -> None:
-    # icon kept for call compatibility but intentionally not rendered (clean header)
+    # icon kept for call compatibility; clean header = title + muted subtitle
+    # above a 1px hairline (no colored accent bar).
     st.markdown(
-        f'<div class="sec"><div class="bar"></div>'
-        f'<div><h3>{title}</h3><span>{subtitle}</span></div></div>',
+        f'<div class="sec"><h3>{title}</h3><span>{subtitle}</span></div>',
         unsafe_allow_html=True)
 
 
 def sb_head(text: str) -> None:
     st.sidebar.markdown(f'<div class="sb-head">{text}</div>', unsafe_allow_html=True)
+
+
+def sb_grp(text: str) -> None:
+    """Tiny muted micro-group label for the sidebar navigation."""
+    st.sidebar.markdown(f'<div class="sb-grp">{text}</div>', unsafe_allow_html=True)
 
 
 def sb_badge(value: str, label: str) -> None:
@@ -544,13 +582,34 @@ MEDIUM_T, HIGH_T = meta["risk_thresholds"]["medium"], meta["risk_thresholds"]["h
 X_all = build_features_frame(data)
 
 # ---------- Sidebar ----------
-# Navigation first (top of sidebar) — primary access without scrolling.
-sb_head("Navigation")
-PAGES = ["Executive Overview", "Customer Analytics", "Churn Prediction",
-         "Explainable AI", "AI Retention Advisor", "Upload & Score",
-         "What-if", "Campaign", "Model Card", "Subgroups",
-         "Model Comparison", "Survival & Value"]
-page = st.sidebar.radio("nav", PAGES, label_visibility="collapsed", key="nav_page")
+# Navigation first (top of sidebar) — grouped, no radio circles. The active
+# page is a DISABLED button styled as a #27272A fill + #FFFFFF text + #0D9488
+# left bar; inactive items are clean links with a #27272A hover. Single source
+# of truth is st.session_state["nav_page"], set via on_click (no page reload, so
+# the Contract / Internet / Tenure filters and selected customer persist).
+if "nav_page" not in st.session_state:
+    st.session_state["nav_page"] = "Executive Overview"
+page = st.session_state["nav_page"]
+
+_NAV_GROUPS = [
+    ("OVERVIEW", ["Executive Overview", "Customer Analytics", "Subgroups"]),
+    ("DECISIONING", ["Churn Prediction", "Explainable AI", "AI Retention Advisor",
+                     "What-if", "Campaign"]),
+    ("MODEL & DATA", ["Upload & Score", "Model Comparison", "Survival & Value",
+                      "Model Card", "Personas"]),
+]
+
+
+def _nav_to(value: str) -> None:
+    st.session_state["nav_page"] = value
+
+
+for _gi, (_gname, _gpages) in enumerate(_NAV_GROUPS):
+    sb_grp(_gname)
+    for _pi, _p in enumerate(_gpages):
+        st.sidebar.button(
+            _p, key=f"nav_{_gi}_{_pi}", use_container_width=True,
+            disabled=(_p == page), on_click=_nav_to, args=(_p,))
 
 st.sidebar.divider()
 sb_head("Filters")
@@ -589,22 +648,17 @@ _export_df = filtered.sort_values("churn_probability", ascending=False)[_export_
 _export_href = "data:text/csv;charset=utf-8," + urllib.parse.quote(_export_df.to_csv(index=False))
 
 st.markdown(
-    f'<div class="hero">'
-    f'<div class="hero-main">'
-    f'<div class="hero-icon">{ICON_HERO}</div>'
-    f'<div class="hero-text">'
+    f'<div class="ws-header">'
+    f'<div class="ws-title">'
     f'<h1>Customer Churn Intelligence</h1>'
-    f'<p>Predict who may leave, understand why, and decide who to contact first. '
-    f'Scores come from a statistical model and show associations, not causes.</p>'
-    f'<div class="pills">'
-    f'<span class="pill">Model <b>{meta["model_name"]}</b></span>'
-    f'<span class="pill">Threshold <b>{meta["threshold"]:.2f}</b></span>'
-    f'<span class="pill">Customers <b>{len(data):,}</b></span>'
-    f'<span class="pill">Selected <b>{len(filtered):,}</b></span>'
-    f'</div></div></div>'
-    f'<a class="hero-export" href="{_export_href}" download="churn_intelligence_report.csv">'
+    f'<div class="ws-sub">Predict who may leave, understand why, and act before revenue slips.</div>'
+    f'</div>'
+    f'<div class="ws-right">'
+    f'<div class="ws-meta">{meta["model_name"]} · θ {meta["threshold"]:.2f} · '
+    f'{len(filtered):,} / {len(data):,} selected</div>'
+    f'<a class="ws-export" href="{_export_href}" download="churn_intelligence_report.csv">'
     f'{ICON_EXPORT}<span>Export Report</span></a>'
-    f'</div>', unsafe_allow_html=True)
+    f'</div></div>', unsafe_allow_html=True)
 
 # Top horizontal tab bar removed — the 12 pages are now vertical sidebar
 # navigation (the "NAVIGATION" radio above). Each section below is gated on
@@ -802,6 +856,9 @@ if page == "Model Comparison":
 if page == "Survival & Value":
     survival_tab.render(data, chosen)
 
+# ---------- M. Personas ----------
+if page == "Personas":
+    personas_tab.render(data, chosen)
 # ---------- Footer (always at the bottom of the main canvas) ----------
 st.markdown(f'<div class="foot">Model: <b>{meta["model_name"]}</b> · threshold <b>{meta["threshold"]:.2f}</b> · '
             'Business assumptions (offer cost, success rate) are estimates, not dataset facts · '
