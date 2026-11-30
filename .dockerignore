@@ -1,0 +1,14 @@
+# Keep the build context small and the image reproducible
+.git
+.github
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+db/*.db
+big_*.csv
+docs/screenshots/
+*.log

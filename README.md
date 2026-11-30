@@ -110,7 +110,8 @@ Training code (`model_tuning.py`) and inference code (`prediction.py`) are separ
 
 ```
 customer-churn-intelligence/
-├── .github/workflows/     CI: tests run on every push
+├── .github/workflows/     CI: tests and a Docker build run on every push
+├── Dockerfile, docker-compose.yml, .dockerignore
 ├── data/raw/              original dataset (never edited)
 ├── data/processed/        scored customers and SHAP values
 ├── sql/                   table creation, cleaning, business queries, segmentation
@@ -159,9 +160,20 @@ The saved model, scores and SHAP values are in the repository, so you can run th
 
 The EDA lives in `notebooks/01_eda.py` (VS Code cells) and `notebooks/01_eda.ipynb`.
 
+## Run with Docker (optional)
+
+If you have Docker, you can run the dashboard without setting up Python:
+
+```bash
+docker compose up --build            # dashboard at http://localhost:8501
+docker compose --profile test run --rm tests    # run the test suite inside the container
+```
+
+The image installs the pinned requirements, builds the SQLite database from the raw CSV and starts the dashboard as a non-root user. The saved model and scores are part of the repository, so it starts ready to use. To use the optional LLM recommendations, set `ANTHROPIC_API_KEY` in your shell or in a `.env` file next to `docker-compose.yml` (the `anthropic` package must also be added to the requirements). The port is bound to this computer only; edit `docker-compose.yml` to share it on your network.
+
 ## Testing and CI
 
-119 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push.
+119 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard container starts healthy.
 
 ## Retention recommendations and the optional LLM
 
@@ -199,7 +211,7 @@ API keys are read from environment variables and never stored in code. `.env` is
 - Uplift modelling to find customers who respond to an offer, not just those likely to leave
 - An A/B test of retention actions to measure the real success rate
 - Model monitoring for drift and scheduled retraining
-- FastAPI service for real-time scoring, Docker, and a PostgreSQL version of the SQL layer
+- FastAPI service for real-time scoring and a PostgreSQL version of the SQL layer
 - New data such as usage, complaints and price changes
 
 ## Data and credits

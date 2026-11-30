@@ -27,3 +27,35 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the dashboard image
+        run: docker build -t churn-dashboard .
+
+      - name: Run the test suite inside the image
+        run: |
+          docker build --target test -t churn-test .
+          docker run --rm churn-test
+
+      - name: Start the dashboard container
+        run: docker run -d --name dashboard -p 8501:8501 churn-dashboard
+
+      - name: Wait until the dashboard reports healthy
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:8501/_stcore/health > /dev/null; then
+              echo "dashboard is healthy after $((i * 3)) seconds"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "dashboard did not become healthy"
+          docker logs dashboard
+          exit 1
+
+      - name: Check that the app page is served
+        run: curl -sf http://localhost:8501/ > /dev/null

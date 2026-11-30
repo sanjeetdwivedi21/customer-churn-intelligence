@@ -1,0 +1,21 @@
+# docker compose up --build                          -> dashboard at http://localhost:8501
+# docker compose --profile test run --rm tests       -> run the test suite in the container
+services:
+  dashboard:
+    build:
+      context: .
+      target: app
+    image: churn-dashboard
+    ports:
+      - "127.0.0.1:8501:8501"      # only this computer; change to "8501:8501" to share on your network
+    environment:
+      # Optional. Without a key the rule-based recommendation engine is used.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped
+
+  tests:
+    build:
+      context: .
+      target: test
+    image: churn-dashboard-test
+    profiles: ["test"]
