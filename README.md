@@ -63,7 +63,7 @@ The dataset has no campaign data, so these are editable assumptions in `src/conf
 
 ## Dashboard
 
-Thirteen tabs, all reading saved model outputs (nothing is trained when the dashboard runs):
+Fourteen tabs, all reading saved model outputs (nothing is trained when the dashboard runs):
 
 | Tab | What it does |
 |---|---|
@@ -80,6 +80,7 @@ Thirteen tabs, all reading saved model outputs (nothing is trained when the dash
 | Model Comparison | ROC, precision-recall, calibration and net-benefit curves for all four tuned models, and the rule that picked Logistic Regression |
 | Survival & Value | Kaplan-Meier curves (how long customers stay) by contract, service and payment method, and the expected revenue of an active customer over the next months |
 | Personas | KMeans groups of similar customers (clustered without looking at churn), each with its churn rate, revenue at risk and a rule-based suggested focus |
+| Reports | Download a PDF report and an Excel workbook (key numbers, findings, model performance, contact list, assumptions and limitations) for the customers selected in the sidebar |
 
 | | |
 |---|---|
@@ -117,11 +118,11 @@ customer-churn-intelligence/
 ├── src/                   config, preprocessing, features, training, tuning, evaluation,
 │                          prediction, explainability, recommendations, business metrics,
 │                          campaign, what-if, batch scoring, upload validation, model card,
-│                          subgroups, model comparison, survival, personas
+│                          subgroups, model comparison, survival, personas, report builder
 ├── models/                saved pipeline, metadata, tuning results
 ├── reports/               model evaluation, executive summary, figures
 ├── dashboard/             Streamlit app and one module per tab
-├── tests/                 pytest unit and integration tests (108)
+├── tests/                 pytest unit and integration tests (119)
 └── docs/                  architecture and screenshots
 ```
 
@@ -150,7 +151,7 @@ python -m src.model_evaluation       # evaluate once on the test set, write the 
 python -m src.explainability         # SHAP values, scored customers, figures
 python -m src.ai_recommendations     # retention recommendations (works without an API key)
 python -m src.learning_curve         # does more data help? (optional)
-python -m pytest -q                  # 108 tests
+python -m pytest -q                  # 119 tests
 python -m streamlit run dashboard/app.py
 ```
 
@@ -160,7 +161,7 @@ The EDA lives in `notebooks/01_eda.py` (VS Code cells) and `notebooks/01_eda.ipy
 
 ## Testing and CI
 
-108 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push.
+119 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push.
 
 ## Retention recommendations and the optional LLM
 

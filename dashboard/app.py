@@ -26,6 +26,7 @@ from dashboard import subgroups_tab  # noqa: E402
 from dashboard import comparison_tab  # noqa: E402
 from dashboard import survival_tab  # noqa: E402
 from dashboard import personas_tab  # noqa: E402
+from dashboard import reports_tab  # noqa: E402
 
 
 
@@ -596,7 +597,7 @@ _NAV_GROUPS = [
     ("DECISIONING", ["Churn Prediction", "Explainable AI", "AI Retention Advisor",
                      "What-if", "Campaign"]),
     ("MODEL & DATA", ["Upload & Score", "Model Comparison", "Survival & Value",
-                      "Model Card", "Personas"]),
+                      "Model Card", "Personas", "Reports"]),
 ]
 
 
@@ -863,3 +864,10 @@ if page == "Personas":
 st.markdown(f'<div class="foot">Model: <b>{meta["model_name"]}</b> · threshold <b>{meta["threshold"]:.2f}</b> · '
             'Business assumptions (offer cost, success rate) are estimates, not dataset facts · '
             'Associations, not causes</div>', unsafe_allow_html=True)
+
+# ---------- N. Reports ----------
+if page == "Reports":
+    filter_text = (f"{len(filtered):,} of {len(data):,} customers | contract: {', '.join(contracts)} | "
+                   f"internet service: {', '.join(internet)} | "
+                   f"tenure {tenure_range[0]} to {tenure_range[1]} months")
+    reports_tab.render(filtered, data, meta, X_all, shap_df, filter_text)
