@@ -1,4 +1,3 @@
-$json = @'
 {
   "customerID": "EXAMPLE-0001",
   "SeniorCitizen": 0,
@@ -19,5 +18,3 @@ $json = @'
   "PaymentMethod": "Electronic check",
   "MonthlyCharges": 95.5
 }
-'@
-[System.IO.File]::WriteAllText("$PWD\docs\api_example.json", $json, (New-Object System.Text.UTF8Encoding($false)))
