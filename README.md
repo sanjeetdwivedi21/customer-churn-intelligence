@@ -123,7 +123,8 @@ customer-churn-intelligence/
 ├── models/                saved pipeline, metadata, tuning results
 ├── reports/               model evaluation, executive summary, figures
 ├── dashboard/             Streamlit app and one module per tab
-├── tests/                 pytest unit and integration tests (119)
+├── api/                   FastAPI scoring service (schemas and endpoints)
+├── tests/                 pytest unit and integration tests (140)
 └── docs/                  architecture and screenshots
 ```
 
@@ -152,13 +153,34 @@ python -m src.model_evaluation       # evaluate once on the test set, write the 
 python -m src.explainability         # SHAP values, scored customers, figures
 python -m src.ai_recommendations     # retention recommendations (works without an API key)
 python -m src.learning_curve         # does more data help? (optional)
-python -m pytest -q                  # 119 tests
+python -m pytest -q                  # 140 tests
 python -m streamlit run dashboard/app.py
 ```
 
 The saved model, scores and SHAP values are in the repository, so you can run the dashboard right after installing. The dashboard rebuilds the SQLite database from the raw CSV if it is missing.
 
 The EDA lives in `notebooks/01_eda.py` (VS Code cells) and `notebooks/01_eda.ipynb`.
+
+## Scoring API
+
+The saved model is also available as a REST API (FastAPI), so other systems can score customers without the dashboard:
+
+```bash
+python -m uvicorn api.main:app --reload          # http://localhost:8000/docs has interactive docs
+```
+
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | Is the service up, and which model is loaded |
+| `GET /model` | Model name, decision threshold, risk tiers, features, assumptions and limitations |
+| `POST /predict` | Score one customer (same fields as the IBM Telco dataset) |
+| `POST /predict/batch` | Score up to 500 customers at once (IDs must be unique) |
+
+```bash
+curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d @docs/api_example.json
+```
+
+Each response keeps the **model prediction** (probability, risk level, expected revenue at risk, SHAP drivers) apart from the **recommendation** (rule-based, never an LLM call). Invalid input returns a 422 that names the field. The model shows associations, not causes, and was trained on one telecom dataset. With Docker: `docker compose up --build api`.
 
 ## Run with Docker (optional)
 
@@ -173,7 +195,7 @@ The image installs the pinned requirements, builds the SQLite database from the 
 
 ## Testing and CI
 
-119 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard container starts healthy.
+140 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation, the scoring API and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard and API containers start and score a customer.
 
 ## Retention recommendations and the optional LLM
 
@@ -211,7 +233,7 @@ API keys are read from environment variables and never stored in code. `.env` is
 - Uplift modelling to find customers who respond to an offer, not just those likely to leave
 - An A/B test of retention actions to measure the real success rate
 - Model monitoring for drift and scheduled retraining
-- FastAPI service for real-time scoring and a PostgreSQL version of the SQL layer
+- A PostgreSQL version of the SQL layer, and authentication and rate limiting for the API
 - New data such as usage, complaints and price changes
 
 ## Data and credits

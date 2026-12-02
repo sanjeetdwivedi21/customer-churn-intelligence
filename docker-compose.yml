@@ -1,4 +1,5 @@
 # docker compose up --build                          -> dashboard at http://localhost:8501
+# docker compose up --build api                      -> scoring API at http://localhost:8000/docs
 # docker compose --profile test run --rm tests       -> run the test suite in the container
 services:
   dashboard:
@@ -11,6 +12,22 @@ services:
     environment:
       # Optional. Without a key the rule-based recommendation engine is used.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      target: app
+    image: churn-dashboard
+    command: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
     restart: unless-stopped
 
   tests:

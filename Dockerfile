@@ -2,6 +2,7 @@
 # Customer Churn Intelligence: dashboard image.
 #   docker build -t churn-dashboard .                 -> the dashboard (default target "app")
 #   docker build --target test -t churn-test .        -> same image plus pytest
+#   docker run -p 8000:8000 churn-dashboard python -m uvicorn api.main:app --host 0.0.0.0 --port 8000   -> the API
 
 # ---------- base: dependencies, code and the SQLite database ----------
 FROM python:3.12-slim AS base
@@ -35,7 +36,7 @@ RUN python -m src.db_setup
 # ---------- test: the same image plus pytest ----------
 FROM base AS test
 USER root
-RUN pip install pytest
+RUN pip install pytest httpx
 USER app
 CMD ["python", "-m", "pytest", "-q"]
 

@@ -1,0 +1,23 @@
+$json = @'
+{
+  "customerID": "EXAMPLE-0001",
+  "SeniorCitizen": 0,
+  "Partner": "No",
+  "Dependents": "No",
+  "tenure": 3,
+  "PhoneService": "Yes",
+  "MultipleLines": "No",
+  "InternetService": "Fiber optic",
+  "OnlineSecurity": "No",
+  "OnlineBackup": "No",
+  "DeviceProtection": "No",
+  "TechSupport": "No",
+  "StreamingTV": "Yes",
+  "StreamingMovies": "Yes",
+  "Contract": "Month-to-month",
+  "PaperlessBilling": "Yes",
+  "PaymentMethod": "Electronic check",
+  "MonthlyCharges": 95.5
+}
+'@
+[System.IO.File]::WriteAllText("$PWD\docs\api_example.json", $json, (New-Object System.Text.UTF8Encoding($false)))
