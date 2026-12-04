@@ -63,7 +63,7 @@ The dataset has no campaign data, so these are editable assumptions in `src/conf
 
 ## Dashboard
 
-Fourteen tabs, all reading saved model outputs (nothing is trained when the dashboard runs):
+Fifteen tabs, all reading saved model outputs (nothing is trained when the dashboard runs):
 
 | Tab | What it does |
 |---|---|
@@ -81,6 +81,7 @@ Fourteen tabs, all reading saved model outputs (nothing is trained when the dash
 | Survival & Value | Kaplan-Meier curves (how long customers stay) by contract, service and payment method, and the expected revenue of an active customer over the next months |
 | Personas | KMeans groups of similar customers (clustered without looking at churn), each with its churn rate, revenue at risk and a rule-based suggested focus |
 | Reports | Download a PDF report and an Excel workbook (key numbers, findings, model performance, contact list, assumptions and limitations) for the customers selected in the sidebar |
+| Monitoring | The history of tuning runs (an experiment log) and a data-drift check (PSI) that compares new data with the training data |
 
 | | |
 |---|---|
@@ -124,7 +125,7 @@ customer-churn-intelligence/
 ├── reports/               model evaluation, executive summary, figures
 ├── dashboard/             Streamlit app and one module per tab
 ├── api/                   FastAPI scoring service (schemas and endpoints)
-├── tests/                 pytest unit and integration tests (140)
+├── tests/                 pytest unit and integration tests (158)
 └── docs/                  architecture and screenshots
 ```
 
@@ -153,7 +154,8 @@ python -m src.model_evaluation       # evaluate once on the test set, write the 
 python -m src.explainability         # SHAP values, scored customers, figures
 python -m src.ai_recommendations     # retention recommendations (works without an API key)
 python -m src.learning_curve         # does more data help? (optional)
-python -m pytest -q                  # 140 tests
+python -m src.experiment_log --show # history of tuning runs (every model_tuning run adds a record)
+python -m pytest -q                  # 158 tests
 python -m streamlit run dashboard/app.py
 ```
 
@@ -195,7 +197,7 @@ The image installs the pinned requirements, builds the SQLite database from the 
 
 ## Testing and CI
 
-140 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation, the scoring API and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard and API containers start and score a customer.
+158 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation, the scoring API, drift detection, the experiment log and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard and API containers start and score a customer.
 
 ## Retention recommendations and the optional LLM
 
@@ -220,6 +222,7 @@ API keys are read from environment variables and never stored in code. `.env` is
 - The data shows associations, not causes. SHAP explains what the model does, not why customers leave.
 - Survival curves use Kaplan-Meier on a dataset whose churn is described as "left within the last month", which does not strictly fit a cohort design, so they are descriptive, not forecasts. Customer value is revenue, not profit, and is not discounted.
 - Personas are KMeans groups on scaled numbers and one-hot categories. They depend on the number of groups chosen and are a description of the customer base, not natural types.
+- Drift flags use PSI with common rule-of-thumb cut-offs (0.10 and 0.25). PSI grows with small samples, and a flag means the data differs from the training data, not that the model is wrong.
 - The dataset is a snapshot. It has no usage logs, complaints or price-change history, so recommendations cannot reference them.
 - Offer cost, success rate and value horizon are assumptions.
 - Scores and revenue at risk on the dashboard are in-sample for the 80% of customers the model trained on, so they are slightly optimistic. The honest numbers are the test-set results above, the Model Card and `reports/model_evaluation.md`.
@@ -232,7 +235,7 @@ API keys are read from environment variables and never stored in code. `.env` is
 - A survival model that uses each customer's own features (the Survival tab uses group-level curves)
 - Uplift modelling to find customers who respond to an offer, not just those likely to leave
 - An A/B test of retention actions to measure the real success rate
-- Model monitoring for drift and scheduled retraining
+- Scheduled retraining, and tracking model performance once real outcomes arrive
 - A PostgreSQL version of the SQL layer, and authentication and rate limiting for the API
 - New data such as usage, complaints and price changes
 

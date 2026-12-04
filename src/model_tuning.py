@@ -5,7 +5,8 @@ Uses the TRAINING set only. The test set is not touched here.
 
 Besides the chosen model it saves every model's out-of-fold predictions
 (models/oof_predictions.csv) and best settings (models/tuning_params.json),
-which the dashboard's Model Comparison tab uses.
+which the dashboard's Model Comparison tab uses, and appends one record per run to
+models/experiments.jsonl (see src/experiment_log.py).
 """
 import json
 import logging
@@ -24,6 +25,7 @@ from src.business_metrics import best_threshold
 from src.config import (CV_FOLDS, MODELS_DIR, OFFER_COST, OFFER_SUCCESS_RATE, RANDOM_SEED,
                         RISK_HIGH_THRESHOLD, SELECTION_TOLERANCE, TUNING_ITERATIONS,
                         VALUE_HORIZON_MONTHS)
+from src.experiment_log import append_record, build_record
 from src.feature_engineering import FEATURE_COLUMNS
 from src.model_training import build_pipeline, load_split
 
@@ -165,14 +167,16 @@ def main() -> int:
             "trained_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         METADATA_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+        # Keep a record of this run (settings, data size, every model's scores)
+        append_record(build_record(rows, chosen, metadata, len(X_train), y_train.mean()))
 
         pd.set_option("display.width", 200)
         print("\nTuned models, TRAINING data only (out-of-fold, each at its own best threshold):\n")
         print(summary.drop(columns="best_params").to_string(index=False))
         print(f"\nSelected: {chosen} | threshold {threshold:.2f} | "
               f"risk tiers: Medium >= {threshold:.2f}, High >= {high:.2f}")
-        logger.info("Saved %s, %s, %s and %s", MODEL_PATH.name, METADATA_PATH.name,
-                    OOF_PATH.name, PARAMS_PATH.name)
+        logger.info("Saved %s, %s, %s and %s, and added a record to experiments.jsonl",
+                    MODEL_PATH.name, METADATA_PATH.name, OOF_PATH.name, PARAMS_PATH.name)
         return 0
     except (FileNotFoundError, ValueError, RuntimeError) as error:
         logger.error("Failed: %s", error)

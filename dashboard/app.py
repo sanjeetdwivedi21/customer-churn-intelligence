@@ -597,7 +597,7 @@ _NAV_GROUPS = [
     ("DECISIONING", ["Churn Prediction", "Explainable AI", "AI Retention Advisor",
                      "What-if", "Campaign"]),
     ("MODEL & DATA", ["Upload & Score", "Model Comparison", "Survival & Value",
-                      "Model Card", "Personas", "Reports"]),
+                      "Model Card", "Personas", "Reports", "Monitoring"]),
 ]
 
 
@@ -871,3 +871,7 @@ if page == "Reports":
                    f"internet service: {', '.join(internet)} | "
                    f"tenure {tenure_range[0]} to {tenure_range[1]} months")
     reports_tab.render(filtered, data, meta, X_all, shap_df, filter_text)
+
+# ---------- O. Monitoring ----------
+if page == "Monitoring":
+    monitoring.render(data, filtered, X_all, meta)
