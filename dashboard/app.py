@@ -27,7 +27,7 @@ from dashboard import comparison_tab  # noqa: E402
 from dashboard import survival_tab  # noqa: E402
 from dashboard import personas_tab  # noqa: E402
 from dashboard import reports_tab  # noqa: E402
-
+from dashboard import monitoring_tab  # noqa: E402
 
 
 from dashboard.data import load_dashboard_data  # noqa: E402
@@ -874,4 +874,9 @@ if page == "Reports":
 
 # ---------- O. Monitoring ----------
 if page == "Monitoring":
-    monitoring.render(data, filtered, X_all, meta)
+    monitoring_tab.render(data, filtered, X_all, meta)
+
+# ---------- Footer (always at the bottom of the main canvas) ----------
+st.markdown(f'<div class="foot">Model: <b>{meta["model_name"]}</b> · threshold <b>{meta["threshold"]:.2f}</b> · '
+            'Business assumptions (offer cost, success rate) are estimates, not dataset facts · '
+            'Associations, not causes</div>', unsafe_allow_html=True)
