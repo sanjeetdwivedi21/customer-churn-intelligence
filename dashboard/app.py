@@ -860,10 +860,6 @@ if page == "Survival & Value":
 # ---------- M. Personas ----------
 if page == "Personas":
     personas_tab.render(data, chosen)
-# ---------- Footer (always at the bottom of the main canvas) ----------
-st.markdown(f'<div class="foot">Model: <b>{meta["model_name"]}</b> · threshold <b>{meta["threshold"]:.2f}</b> · '
-            'Business assumptions (offer cost, success rate) are estimates, not dataset facts · '
-            'Associations, not causes</div>', unsafe_allow_html=True)
 
 # ---------- N. Reports ----------
 if page == "Reports":
