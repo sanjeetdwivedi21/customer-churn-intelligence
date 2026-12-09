@@ -1,4 +1,4 @@
-=# AI-Powered Customer Churn Intelligence System
+=# AI-Powered Customer Churn Intelligence System -#
 
 ![tests](https://github.com/<your-username>/customer-churn-intelligence/actions/workflows/tests.yml/badge.svg)
 
