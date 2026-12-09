@@ -1,7 +1,9 @@
 """Phase 7: personalised retention recommendations.
 
-Works with NO API key (rule-based engine). If ANTHROPIC_API_KEY is set in .env, an LLM
-writes the recommendation from the same facts, and falls back to the rules on any failure.
+Works with NO API key (rule-based engine). If an LLM key is set (NVIDIA_API_KEY or
+ANTHROPIC_API_KEY, in the environment or in .env), an LLM writes the recommendation from the same
+facts, and the code falls back to the rules on any failure. The model's prediction and SHAP drivers
+never come from the LLM: it only writes the text of the recommendation.
 
 Run from the project root:
     python -m src.ai_recommendations                      # top 10 high-risk active customers
@@ -16,6 +18,8 @@ import logging
 import os
 import re
 import sys
+import urllib.error
+import urllib.request
 
 import pandas as pd
 
@@ -31,6 +35,12 @@ MIN_IMPACT = 0.05  # drivers weaker than this are noise and are not passed on
 SOURCE_RULES = "Rule-based fallback"
 SOURCE_LLM = "AI-generated (LLM)"
 REQUIRED_KEYS = ("recommendation", "suggested_action", "expected_objective")
+
+PROVIDER_KEYS = {"nvidia": "NVIDIA_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
+NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
+NVIDIA_DEFAULT_MODEL = "meta/llama-3.3-70b-instruct"     # change with NVIDIA_MODEL if it is retired
+ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5"
+LLM_TIMEOUT_SECONDS = 30
 
 
 # ---------- Setup ----------
@@ -160,7 +170,7 @@ def rule_based_recommendation(facts: dict) -> dict:
     }
 
 
-# ---------- Optional LLM ----------
+# ---------- Optional LLM (NVIDIA or Anthropic) ----------
 
 SYSTEM_PROMPT = (
     "You write retention recommendations for a telecom company. Use ONLY the facts in the "
@@ -173,34 +183,100 @@ SYSTEM_PROMPT = (
 )
 
 
-def llm_recommendation(facts: dict) -> dict:
-    """Ask the LLM. Raises on any problem so the caller can fall back."""
-    import anthropic  # imported here so the project runs without the package
+def get_provider():
+    """Which LLM to use: 'nvidia', 'anthropic', or None (rule-based only).
 
-    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"],
-                                 timeout=30.0, max_retries=1)
-    message = client.messages.create(
-        model=os.environ.get("LLM_MODEL", "claude-sonnet-5-5"),
-        max_tokens=600,
-        system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": json.dumps(facts)}],
-    )
-    text = message.content[0].text.strip()
-    text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.MULTILINE).strip()
-    data = json.loads(text)
+    LLM_PROVIDER can choose when both keys are set. Otherwise the first key found is used.
+    """
+    wanted = os.environ.get("LLM_PROVIDER", "").strip().lower()
+    if wanted in PROVIDER_KEYS:
+        return wanted if os.environ.get(PROVIDER_KEYS[wanted]) else None
+    for name, variable in PROVIDER_KEYS.items():
+        if os.environ.get(variable):
+            return name
+    return None
+
+
+def facts_for_llm(facts: dict) -> dict:
+    """What is sent to the LLM provider: the facts without the customer ID (it is not needed)."""
+    return {key: value for key, value in facts.items() if key != "customer_id"}
+
+
+def parse_llm_json(text: str) -> dict:
+    """Turn the LLM reply into a validated dict. Raises ValueError if it is not usable."""
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.MULTILINE).strip()
+    found = re.search(r"\{.*\}", text, flags=re.DOTALL)         # tolerate text around the JSON
+    if not found:
+        raise ValueError("LLM reply has no JSON object")
+    data = json.loads(found.group(0))
     if not all(isinstance(data.get(k), str) and data[k].strip() for k in REQUIRED_KEYS):
         raise ValueError("LLM reply is missing required fields")
     return {k: data[k].strip() for k in REQUIRED_KEYS}
 
 
+def _ask_nvidia(facts: dict) -> str:
+    """NVIDIA's hosted API is OpenAI-compatible: POST {base_url}/chat/completions with a Bearer key."""
+    base_url = os.environ.get("NVIDIA_BASE_URL", NVIDIA_BASE_URL).rstrip("/")
+    if not base_url.startswith("https://"):
+        raise ValueError("NVIDIA_BASE_URL must start with https://")
+    body = json.dumps({
+        "model": os.environ.get("NVIDIA_MODEL", NVIDIA_DEFAULT_MODEL),
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                     {"role": "user", "content": json.dumps(facts_for_llm(facts))}],
+        "max_tokens": 600,          # the NVIDIA API needs a maximum number of tokens
+        "temperature": 0.2,
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        f"{base_url}/chat/completions", data=body, method="POST",
+        headers={"Authorization": f"Bearer {os.environ['NVIDIA_API_KEY']}",
+                 "Content-Type": "application/json", "Accept": "application/json",
+                 "User-Agent": "churn-intelligence/1.0"})
+    with urllib.request.urlopen(request, timeout=LLM_TIMEOUT_SECONDS) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    return payload["choices"][0]["message"]["content"]
+
+
+def _ask_anthropic(facts: dict) -> str:
+    import anthropic  # imported here so the project runs without the package
+
+    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"],
+                                 timeout=float(LLM_TIMEOUT_SECONDS), max_retries=1)
+    message = client.messages.create(
+        model=os.environ.get("ANTHROPIC_MODEL") or os.environ.get("LLM_MODEL", ANTHROPIC_DEFAULT_MODEL),
+        max_tokens=600, system=SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": json.dumps(facts_for_llm(facts))}],
+    )
+    return message.content[0].text
+
+
+def llm_recommendation(facts: dict) -> dict:
+    """Ask the configured LLM. Raises on any problem so the caller can fall back."""
+    provider = get_provider()
+    if provider == "nvidia":
+        return parse_llm_json(_ask_nvidia(facts))
+    if provider == "anthropic":
+        return parse_llm_json(_ask_anthropic(facts))
+    raise RuntimeError("No LLM API key configured")
+
+
+def _describe_error(error: Exception) -> str:
+    """A short, key-free description of why the LLM call failed, with a hint for common causes."""
+    if isinstance(error, urllib.error.HTTPError):
+        hints = {401: "check the API key", 403: "check the API key and its permissions",
+                 404: "check the model name", 429: "rate limit or quota reached"}
+        hint = hints.get(error.code)
+        return f"HTTP {error.code}" + (f": {hint}" if hint else "")
+    return type(error).__name__
+
+
 def generate_recommendation(facts: dict, use_llm: bool = True) -> dict:
     """Full record: model prediction fields + recommendation + its source label."""
     result, source = None, SOURCE_RULES
-    if use_llm and os.environ.get("ANTHROPIC_API_KEY"):
+    if use_llm and get_provider():
         try:
             result, source = llm_recommendation(facts), SOURCE_LLM
         except Exception as error:  # any API, network, package or parsing problem
-            logger.warning("LLM unavailable (%s). Using rule-based fallback.", type(error).__name__)
+            logger.warning("LLM unavailable (%s). Using rule-based fallback.", _describe_error(error))
     if result is None:
         result = rule_based_recommendation(facts)
 
@@ -246,8 +322,11 @@ def main() -> int:
         load_env()
         X, scored, grouped = load_inputs()
         use_llm = not args.no_llm
-        if use_llm and not os.environ.get("ANTHROPIC_API_KEY"):
-            logger.info("No ANTHROPIC_API_KEY found: using the rule-based engine.")
+        provider = get_provider()
+        if use_llm and not provider:
+            logger.info("No LLM API key found: using the rule-based engine.")
+        elif use_llm:
+            logger.info("LLM provider: %s", provider)
 
         if args.customer_id:
             rows = scored.index[scored["customer_id"] == args.customer_id].tolist()

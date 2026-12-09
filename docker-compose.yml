@@ -11,7 +11,9 @@ services:
       - "127.0.0.1:8501:8501"      # only this computer; change to "8501:8501" to share on your network
     environment:
       # Optional. Without a key the rule-based recommendation engine is used.
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
     restart: unless-stopped
 
   api:

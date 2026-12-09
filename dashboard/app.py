@@ -28,10 +28,11 @@ from dashboard import survival_tab  # noqa: E402
 from dashboard import personas_tab  # noqa: E402
 from dashboard import reports_tab  # noqa: E402
 from dashboard import monitoring_tab  # noqa: E402
+from src.ai_recommendations import generate_recommendation, get_provider, load_env  # noqa: E402
 
 
 from dashboard.data import load_dashboard_data  # noqa: E402
-from src.ai_recommendations import generate_recommendation, load_env  # noqa: E402
+from src.ai_recommendations import generate_recommendation, get_provider, load_env  # noqa: E402
 from src.explainability import describe_feature  # noqa: E402
 from src.prediction import prepare_features  # noqa: E402
 
@@ -696,6 +697,11 @@ def public(facts: dict) -> dict:
     return {k: v for k, v in facts.items() if not k.startswith("_")}
 
 
+@st.cache_data(show_spinner="Writing the recommendation...")
+def cached_recommendation(customer_id: str, use_llm: bool) -> dict:
+    return generate_recommendation(public(customer_facts(customer_id)), use_llm)
+
+
 # ---------- A. Executive Overview ----------
 if page == "Executive Overview":
     section("Portfolio snapshot", "Active customers in the current filter")
@@ -803,8 +809,12 @@ if page == "Explainable AI":
 # ---------- E. AI Retention Advisor ----------
 if page == "AI Retention Advisor":
     section("Recommendation", f"Personalised retention plan for {chosen}")
-    use_llm = st.checkbox("Use LLM if an API key is configured", value=True)
-    rec = generate_recommendation(public(facts), use_llm)
+    provider = get_provider()
+    use_llm = st.checkbox(
+        f"Use the LLM ({provider}) for this recommendation" if provider
+        else "LLM not configured (using the rule-based engine)",
+        value=False, disabled=provider is None)
+    rec = cached_recommendation(chosen, use_llm)
     st.markdown(f"**RECOMMENDATION** "
                 f'<span class="pill-chip">{rec["source"]}</span>  |  priority: '
                 f"**{rec['priority']}**", unsafe_allow_html=True)

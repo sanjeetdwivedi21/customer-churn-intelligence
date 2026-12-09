@@ -1,4 +1,4 @@
-=# AI-Powered Customer Churn Intelligence System -#
+# AI-Powered Customer Churn Intelligence System
 
 ![tests](https://github.com/<your-username>/customer-churn-intelligence/actions/workflows/tests.yml/badge.svg)
 
@@ -125,7 +125,7 @@ customer-churn-intelligence/
 ├── reports/               model evaluation, executive summary, figures
 ├── dashboard/             Streamlit app and one module per tab
 ├── api/                   FastAPI scoring service (schemas and endpoints)
-├── tests/                 pytest unit and integration tests (177)
+├── tests/                 pytest unit and integration tests (191)
 └── docs/                  architecture and screenshots
 ```
 
@@ -155,7 +155,7 @@ python -m src.explainability         # SHAP values, scored customers, figures
 python -m src.ai_recommendations     # retention recommendations (works without an API key)
 python -m src.learning_curve         # does more data help? (optional)
 python -m src.experiment_log --show # history of tuning runs (every model_tuning run adds a record)
-python -m pytest -q                  # 177 tests
+python -m pytest -q                  # 191 tests
 python -m streamlit run dashboard/app.py
 ```
 
@@ -197,14 +197,14 @@ The image installs the pinned requirements, builds the SQLite database from the 
 
 ## Testing and CI
 
-177 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation, the scoring API, drift detection, the experiment log, every dashboard page and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard and API containers start and score a customer.
+191 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation, the scoring API, drift detection, the experiment log, every dashboard page and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard and API containers start and score a customer.
 
 ## Retention recommendations and the optional LLM
 
 Recommendations are built only from a customer's real data and their SHAP drivers. An action appears only if the model flags the driver as raising that customer's risk **and** the customer's data matches (for example, a contract incentive only for a month-to-month customer).
 
 - **Default:** a rule-based engine. No API key, no internet.
-- **Optional:** set `ANTHROPIC_API_KEY` in a `.env` file (copy `.env.example`) and install `anthropic`. The LLM receives the same facts and is told not to invent anything. On any failure the rule-based engine takes over.
+- **Optional:** set `NVIDIA_API_KEY` (from build.nvidia.com; no extra package needed) or `ANTHROPIC_API_KEY` in a `.env` file (copy `.env.example`). The LLM only writes the text of the recommendation from the same facts, is told not to invent anything, and never sees the customer ID. On any failure (wrong key, retired model, rate limit, unusable reply) the rule-based engine takes over and the reason is logged without the key. The dashboard's LLM checkbox is off by default, and the scoring API and the contact list always use the rules.
 - Every output is labelled: `MODEL PREDICTION` is separate from `RECOMMENDATION [source]`.
 
 API keys are read from environment variables and never stored in code. `.env` is git-ignored.

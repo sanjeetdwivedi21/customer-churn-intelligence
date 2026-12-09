@@ -33,3 +33,8 @@ def sample_customers() -> pd.DataFrame:
              total_charges=None, churn=0),
     ]
     return pd.DataFrame(rows)
+
+@pytest.fixture(autouse=True)
+def no_llm_keys(monkeypatch):
+    for name in ("NVIDIA_API_KEY", "ANTHROPIC_API_KEY", "LLM_PROVIDER"):
+        monkeypatch.delenv(name, raising=False)
