@@ -52,7 +52,7 @@ load_env()
 # ============================================================
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 :root {
   /* Forest Teal primary. Legacy --cobalt* aliases map to teal so every
@@ -93,9 +93,43 @@ section[data-testid="stMain"], [data-testid="stMain"], .main {
 header[data-testid="stHeader"] { background: var(--canvas) !important; border-bottom: none !important; }
 .block-container { padding-top:5rem; padding-bottom:2rem; max-width:1440px; }
 html, body, [class*="css"] { font-family:'Inter',system-ui,sans-serif; }
-h1, h2, h3, .hero h1, .sec h3, .sb-head { font-family:'Plus Jakarta Sans','Inter',sans-serif; }
+h1, h2, h3, h4, .sec h3, .sb-head, .sb-grp { font-family:'Plus Jakarta Sans','Inter',sans-serif; }
 .kpi .v, .sb-badge b, .ws-meta,
-[data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
+[data-testid="stMetricValue"] { font-variant-numeric: tabular-nums;
+  font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace; }
+
+/* st.metric + st.columns containment: keep each metric inside its OWN column so
+   a long value (Model card "5,634 customers") wraps to a second line within the
+   column ("5,634" / "customers") instead of expanding the column and spilling
+   sideways into the neighbouring "Decision threshold" (0.27) metric. Columns
+   get min-width:0 (so they can shrink) + a 1rem gap; the metric box clips any
+   residual overflow; the value wraps (no nowrap, no ellipsis). Font size,
+   colour and the IBM Plex Mono / tabular-nums typography are unchanged. */
+[data-testid="stHorizontalBlock"] { gap: 1rem !important; }
+[data-testid="stHorizontalBlock"] > [data-testid="column"],
+[data-testid="stHorizontalBlock"] > div { min-width: 0 !important; }
+[data-testid="stMetric"] { min-width: 0; max-width: 100%; overflow: hidden; }
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] > div {
+  white-space: normal !important; word-break: keep-all !important;
+  overflow: hidden !important; text-overflow: clip !important;
+  line-height: 1.15 !important;
+}
+
+/* "Trained on" split metric card (Model card) — big mono number + small inline
+   unit. Inert until model_card_tab renders a <div class="mc-card"> (see the
+   snippet in the chat reply); scoped so the other three st.metric cards are
+   untouched. If "5,634" looks larger/smaller than the neighbouring "0.27"/"17",
+   nudge .mc-value font-size to match your Streamlit version's st.metric value. */
+.mc-card { padding: 0; }
+.mc-card .mc-label { font-size:.8rem; color:#71717A; font-weight:600;
+  letter-spacing:.01em; margin-bottom:.3rem; line-height:1.2; }
+.mc-card .mc-numrow { display:flex; align-items:baseline; flex-wrap:nowrap; white-space:nowrap; }
+.mc-card .mc-value { display:inline; font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace;
+  font-size:1.6rem; font-weight:600; color:#111827; line-height:1.15;
+  font-variant-numeric:tabular-nums; letter-spacing:-0.02em; white-space:nowrap; }
+.mc-card .mc-unit { display:inline; font-family:'Inter',sans-serif; font-size:.9rem; font-weight:500;
+  color:#71717A; margin-left:.35rem; white-space:nowrap; vertical-align:baseline; }
 
 /* ---- Scrollbar ---- */
 ::-webkit-scrollbar { width:10px; height:10px; }
@@ -107,7 +141,7 @@ h1, h2, h3, .hero h1, .sec h3, .sb-head { font-family:'Plus Jakarta Sans','Inter
 /* ============ SIDEBAR — Rich Charcoal (#18181B → #27272A) + Forest Teal depth ============ */
 [data-testid="stSidebar"] {
   position:relative;
-  background:linear-gradient(180deg,#18181B 0%, #27272A 100%) !important;
+  background:#111418 !important;
   border-right:1px solid rgba(255,255,255,.06);
 }
 [data-testid="stSidebar"]::before {
@@ -125,8 +159,9 @@ h1, h2, h3, .hero h1, .sec h3, .sb-head { font-family:'Plus Jakarta Sans','Inter
 /* charcoal input boxes (#27272A, #FAFAFA text, #3F3F46 border) */
 [data-testid="stSidebar"] input[type="text"],
 [data-testid="stSidebar"] [data-baseweb="input"] input {
-  background:#27272A !important; color:#FAFAFA !important;
-  border:1px solid #3F3F46 !important; border-radius:9px; }
+  background:#FFFFFF !important; color:#111827 !important;
+  border:1px solid #CBD5E1 !important; border-radius:9px;
+  font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace !important; }
 [data-testid="stSidebar"] input::placeholder,
 [data-testid="stSidebar"] [data-baseweb="input"] input::placeholder { color:#71717A !important; }
 
@@ -149,7 +184,7 @@ h1, h2, h3, .hero h1, .sec h3, .sb-head { font-family:'Plus Jakarta Sans','Inter
 .sb-dot { width:7px; height:7px; border-radius:50%; background:#2DD4BF;
   box-shadow:0 0 0 3px rgba(45,212,191,.24); flex-shrink:0; }
 .sb-status .t { color:#5EEAD4 !important; font-size:.76rem; font-weight:600; line-height:1.3; }
-.sb-status .t b { color:#99F6E4 !important; font-variant-numeric:tabular-nums; }
+.sb-status .t b { color:#99F6E4 !important; font-variant-numeric:tabular-nums; font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace; }
 
 /* ============ STRICT select / multiselect / dropdown visibility ============
    EVERY selectbox, multiselect and search/pick dropdown — sidebar AND main
@@ -241,7 +276,7 @@ input[type="checkbox"] { accent-color:var(--teal); }
 /* ============ SIDEBAR vertical NAVIGATION (grouped button links, no circles) ============
    12 pages in 3 micro-groups (OVERVIEW / DECISIONING / MODEL & DATA). Each
    item is a full-width button; the ACTIVE page is a disabled button styled as
-   a #27272A fill + crisp #FFFFFF text + #0D9488 left indicator. Inactive items
+   a #1F2937 fill + crisp #FFFFFF text + #0D9488 left indicator. Inactive items
    are silver (#CBD5E1) with a #27272A hover. Single-select is guaranteed
    because only the current page is disabled. Filters persist (no page reload). */
 .sb-grp { color:#71717A !important; font-size:.6rem; font-weight:700;
@@ -268,7 +303,7 @@ input[type="checkbox"] { accent-color:var(--teal); }
 /* ACTIVE page = disabled button — #27272A fill, white text, teal left indicator */
 [data-testid="stSidebar"] .stButton > button[disabled],
 [data-testid="stSidebar"] .stButton > button[aria-disabled="true"] {
-  background:#27272A !important; color:#FFFFFF !important; font-weight:600 !important;
+  background:#1F2937 !important; color:#FFFFFF !important; font-weight:600 !important;
   border-left:3px solid #0D9488 !important; opacity:1 !important; cursor:default !important; }
 
 /* ============ WORKSPACE HEADER — crisp, on the warm canvas (no dark box) ============ */
@@ -278,13 +313,13 @@ input[type="checkbox"] { accent-color:var(--teal); }
 }
 .ws-title { min-width:0; }
 .ws-header h1 {
-  margin:0; font-size:22px; font-weight:600; letter-spacing:-0.02em; color:#111827;
+  margin:0; font-size:24px; font-weight:600; letter-spacing:-0.02em; color:#111827;
   line-height:1.15; font-family:'Plus Jakarta Sans','Inter',sans-serif;
 }
 .ws-sub { margin:.3rem 0 0; font-size:.85rem; color:#52525B; line-height:1.4; }
 .ws-right { display:flex; align-items:center; gap:1rem; flex-shrink:0; }
 .ws-meta {
-  font-family:'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, monospace;
+  font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace;
   font-size:.76rem; color:#52525B; font-variant-numeric:tabular-nums; white-space:nowrap;
 }
 .ws-meta b { color:#111827; font-weight:600; }
@@ -296,6 +331,16 @@ input[type="checkbox"] { accent-color:var(--teal); }
 }
 .ws-export:hover { border-color:#0D9488; color:#0D9488 !important; }
 .ws-export svg { width:15px; height:15px; }
+
+/* ============ TAB PAGE HEADER — title + subtitle block. Mirrors the What-if /
+   Model card page headings: Plus Jakarta Sans bold, #111827, -0.02em; muted
+   body subtitle (13.5px #6B7280, capped at 75ch). Used at the top of the
+   Executive Overview tab so it shares the other tabs' page-heading structure. */
+.tab-head { margin:.25rem 0 .5rem; }
+.tab-head .t { margin:0; font-family:'Plus Jakarta Sans','Inter',sans-serif;
+  font-size:26px; font-weight:700; color:#111827; letter-spacing:-0.02em; line-height:1.15; }
+.tab-head .d { margin:.35rem 0 0; font-size:13.5px; color:#6B7280; line-height:1.5;
+  max-width:75ch; }
 
 /* ============ TABS — clean text, white pill active, teal text/icon ============ */
 .stTabs [data-baseweb="tab-list"] {
@@ -318,7 +363,7 @@ input[type="checkbox"] { accent-color:var(--teal); }
    accent (#DC2626 churn/high-risk, #D97706 rate, #0D9488 healthy). */
 .kpi {
   background:#FFFFFF; border:1px solid #E4E4E7; border-radius:10px;
-  padding:.85rem .95rem; box-shadow:0 1px 2px rgba(24,24,27,.04); height:100%;
+  padding:.8rem .75rem; box-shadow:0 1px 2px rgba(24,24,27,.04); height:100%;
   transition:box-shadow .2s ease, border-color .2s ease;
 }
 .kpi:hover { border-color:#D4D4D8; box-shadow:0 2px 8px rgba(24,24,27,.07); }
@@ -326,24 +371,129 @@ input[type="checkbox"] { accent-color:var(--teal); }
   letter-spacing:.07em; font-weight:600; }
 .kpi .v { font-size:1.65rem; font-weight:600; color:#111827; line-height:1.15;
   margin-top:.3rem; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
-.kpi .s { font-size:.74rem; color:#71717A; margin-top:.35rem; line-height:1.35; }
+.kpi .s { font-size:.6rem; color:#71717A; margin-top:.3rem; line-height:1.3;
+  white-space:nowrap; overflow:hidden; word-break:keep-all; }
 .kpi .ctx { font-weight:600; }
 
-/* ============ Section header — clean typography + 1px hairline divider ============ */
-.sec { margin:1.6rem 0 .7rem; padding-bottom:.55rem; border-bottom:1px solid #E4E4E7; }
-.sec h3 { margin:0; font-size:15px; color:#111827; font-weight:600; line-height:1.2; letter-spacing:-0.01em; }
-.sec span { display:block; font-size:12.5px; color:#71717A; margin-top:.15rem; }
+/* KPI/section caption — small muted fine print (12px #71717A). Scoped to the
+   main canvas so sidebar captions keep their own light-on-dark treatment. */
+section[data-testid="stMain"] .stCaption,
+section[data-testid="stMain"] [data-testid="stCaption"],
+.main .stCaption, .main [data-testid="stCaption"] {
+  font-size:12px !important; color:#71717A !important; line-height:1.45 !important; }
+
+/* ============ Section header — paired title+subtitle block, hairline below ============ */
+.sec { margin:1.75rem 0 1rem; }
+.sec .sec-hd { padding-bottom:.5rem; border-bottom:1px solid #E4E4E7; }
+.sec h3 { margin:0; font-size:15px; color:#111827; font-weight:600; line-height:1.2; letter-spacing:-0.02em; border:none; }
+.sec span { display:block; font-size:12.5px; color:#71717A; margin-top:.18rem; }
 
 /* ============ Chart cards ============ */
 [data-testid="stPlotlyChart"] { background:#FFFFFF; border:1px solid #E4E4E7;
-  border-radius:var(--r); padding:.55rem .6rem .5rem; box-shadow:var(--sh-sm);
-  transition:box-shadow .2s ease, transform .2s ease; }
-[data-testid="stPlotlyChart"]:hover { box-shadow:0 4px 14px -6px rgba(24,24,27,.16); transform:translateY(-1px); }
+  border-radius:var(--r); padding:.6rem .75rem .65rem; box-shadow:var(--sh-sm);
+  margin-bottom:.5rem;
+  transition:box-shadow .2s ease, border-color .2s ease; }
+[data-testid="stPlotlyChart"]:hover { border-color:#D4D4D8;
+  box-shadow:0 4px 14px -6px rgba(24,24,27,.12); }
 
-/* ============ Dataframe ============ */
+/* ============ Dataframe / tables — tabular-nums + crisp header ============ */
 [data-testid="stDataFrame"] { border:1px solid var(--border); border-radius:var(--r);
   overflow:hidden; box-shadow:var(--sh-sm); }
-[data-testid="stDataFrame"] [data-testid="stTable"] thead th { background:var(--surface-3) !important; color:var(--text-2); }
+[data-testid="stDataFrame"] [data-testid="stTable"] thead th {
+  background:var(--surface-3) !important; color:var(--text-2); font-weight:600; }
+[data-testid="stDataFrame"] [data-testid="stTable"] td,
+[data-testid="stDataFrame"] [data-testid="stTable"] th,
+[data-testid="stTable"] td, [data-testid="stTable"] th,
+.stTable td, .stTable th { font-variant-numeric: tabular-nums; }
+
+/* ============ Empty / sparse-filter state ============ */
+.empty-state { background:#FFFFFF; border:1px solid #E4E4E7; border-radius:12px;
+  padding:2.4rem 2rem; margin:1.5rem auto; max-width:560px; text-align:center;
+  box-shadow:0 1px 2px rgba(24,24,27,.04); }
+.empty-state .et { font-family:'Plus Jakarta Sans','Inter',sans-serif; font-size:1.15rem;
+  font-weight:700; color:#111827; letter-spacing:-0.01em; }
+.empty-state .ed { font-size:.9rem; color:#71717A; line-height:1.5; margin:.5rem auto 1.3rem;
+  max-width:48ch; }
+
+/* ============ Compact selected-customer context strip ============ */
+.cstrip { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem 1rem;
+  background:#FFFFFF; border:1px solid #E4E4E7; border-radius:8px;
+  padding:.5rem .9rem; margin:.25rem 0 1.1rem;
+  box-shadow:0 1px 2px rgba(24,24,27,.04); }
+.cstrip .grp { display:flex; flex-direction:column; gap:.08rem; line-height:1.2; }
+.cstrip .lbl { font-size:.6rem; color:#71717A; text-transform:uppercase;
+  letter-spacing:.08em; font-weight:700; }
+.cstrip .val { font-size:.92rem; color:#111827; font-weight:600; }
+.cstrip .val.mono { font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace;
+  font-variant-numeric:tabular-nums; }
+.cstrip .sep { width:1px; height:1.15rem; background:#E4E4E7; flex-shrink:0; }
+.cstrip .badge { padding:.18rem .6rem; font-size:.72rem; }
+
+/* ============ Reading width — cap long paragraphs/notes (~72ch) so wide
+   screens stay scannable. KPI / section / driver / strip blocks are not <p>,
+   so their layouts are untouched. ============ */
+section[data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
+.main [data-testid="stMarkdownContainer"] p { max-width:72ch; }
+
+/* ============ Part 2: segment action shortcuts (Executive Overview) ============ */
+.seg-actions { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap;
+  background:#FFFFFF; border:1px solid #E4E4E7; border-radius:8px;
+  padding:.5rem .8rem; margin:.4rem 0 1rem; box-shadow:0 1px 2px rgba(24,24,27,.04); }
+.seg-actions .lbl { font-size:.72rem; color:#71717A; font-weight:600;
+  text-transform:uppercase; letter-spacing:.06em; margin-right:.2rem; }
+
+/* ============ Part 3: What-if simulation impact card ============ */
+.wf-card { background:#FFFFFF; border:1px solid #E4E4E7; border-radius:8px;
+  padding:1rem 1.1rem; margin:.4rem 0 1.1rem; box-shadow:0 1px 2px rgba(24,24,27,.04); }
+.wf-head { font-family:'Plus Jakarta Sans','Inter',sans-serif; font-size:.95rem;
+  font-weight:700; color:#111827; margin:0 0 .65rem; }
+.wf-row { display:flex; align-items:baseline; gap:.5rem .9rem; flex-wrap:wrap; }
+.wf-grp { display:flex; flex-direction:column; gap:.1rem; line-height:1.15; }
+.wf-lbl { font-size:.62rem; color:#71717A; text-transform:uppercase;
+  letter-spacing:.07em; font-weight:700; }
+.wf-big { font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace;
+  font-size:1.45rem; font-weight:600; color:#111827; font-variant-numeric:tabular-nums;
+  letter-spacing:-0.01em; }
+.wf-arrow { font-size:1.1rem; color:#9CA3AF; align-self:center; }
+.wf-delta { display:inline-flex; align-items:center; padding:.22rem .65rem;
+  border-radius:999px; font-size:.78rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.wf-delta.down { background:#CCFBF1; color:#0F766E; }
+.wf-delta.up { background:#FEE2E2; color:#B91C1C; }
+.wf-bars { display:flex; flex-direction:column; gap:.5rem; margin-top:.85rem; }
+.wf-bar-row { display:flex; align-items:center; gap:.6rem; }
+.wf-bar-lbl { font-size:.68rem; color:#71717A; font-weight:600; min-width:4.5rem; }
+.wf-bar-bg { flex:1; height:9px; background:#F4F3EF; border-radius:999px; overflow:hidden; }
+.wf-bar-fill { height:100%; border-radius:999px; }
+.wf-bar-val { font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace;
+  font-size:.74rem; color:#111827; font-variant-numeric:tabular-nums; min-width:3rem; text-align:right; }
+
+/* ============ Part 4: AI Retention Advisor 3-block layout ============ */
+.adv-grid { display:grid; grid-template-columns:1fr 1fr; gap:.9rem; margin:.4rem 0 1rem; }
+.adv-block { background:#FFFFFF; border:1px solid #E4E4E7; border-radius:8px;
+  padding:.8rem .95rem; box-shadow:0 1px 2px rgba(24,24,27,.04); }
+.adv-block .h { font-family:'Plus Jakarta Sans','Inter',sans-serif; font-size:.82rem;
+  font-weight:700; color:#111827; margin:0 0 .5rem; }
+.adv-drivers { list-style:none; padding:0; margin:0; }
+.adv-drivers li { display:flex; align-items:baseline; gap:.5rem; font-size:.84rem;
+  color:#374151; padding:.28rem 0; border-bottom:1px solid #F4F3EF; }
+.adv-drivers li:last-child { border-bottom:none; }
+.adv-drivers .w { font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace;
+  font-size:.74rem; color:#DC2626; font-weight:600; font-variant-numeric:tabular-nums; margin-left:auto; }
+.adv-offer .t { font-size:.9rem; font-weight:600; color:#111827; margin-bottom:.3rem; }
+.adv-offer .d { font-size:.82rem; color:#4B5563; line-height:1.5; }
+.adv-offer .e { font-size:.78rem; color:#0F766E; font-weight:600; margin-top:.4rem; }
+@media (max-width:720px){ .adv-grid { grid-template-columns:1fr; } }
+
+/* ============ Part 5: Campaign ROI calculator ============ */
+.roi-kpi { background:#FFFFFF; border:1px solid #E4E4E7; border-radius:8px;
+  padding:.7rem .85rem; box-shadow:0 1px 2px rgba(24,24,27,.04); height:100%; }
+.roi-kpi .l { font-size:.64rem; color:#71717A; text-transform:uppercase;
+  letter-spacing:.07em; font-weight:700; }
+.roi-kpi .v { font-family:'IBM Plex Mono','SF Mono',ui-monospace,Menlo,monospace;
+  font-size:1.3rem; font-weight:600; color:#111827; font-variant-numeric:tabular-nums;
+  letter-spacing:-0.01em; margin-top:.15rem; }
+.roi-kpi .v.roi { color:#0D9488; }
+.roi-kpi .u { font-size:.72rem; color:#9CA3AF; margin-left:.2rem; font-weight:500; }
 
 /* ============ Badges / drivers ============ */
 .badge { display:inline-block; padding:.26rem .8rem; border-radius:999px; color:#fff;
@@ -447,26 +597,45 @@ def _humanize_label(text):
     return text
 
 
-def show(fig) -> None:
+# Standard semantic chart palette — applied by show() so risk / churn colours
+# stay consistent across every chart in every tab (Low/Active=teal, Medium=amber,
+# High/Churned=red). Name-matched bar/line/scatter traces are remapped; pie /
+# treemap keep their per-category colours (charts.py already uses this standard).
+_SEM_COLORS = {"low": "#0D9488", "medium": "#D97706", "high": "#DC2626",
+               "churned": "#DC2626", "churn": "#DC2626", "yes": "#DC2626",
+               "active": "#0D9488", "retained": "#0D9488", "no": "#0D9488",
+               "stayed": "#0D9488"}
+
+
+def show(fig, margin=None) -> None:
     """Plotly chart: Warm Stone polish — transparent paper (white #FFFFFF card
     shows), warm plot canvas (#FAF9F6) on cartesian charts with clean light
     #E8E8EA gridlines, dark Inter text (#111827 titles, #3F3F46 ticks/legend),
-    crisp 2px white segment borders on donut/treemap. Version-robust rendering."""
+    crisp 2px white segment borders on donut/treemap. Version-robust rendering.
+    `margin` overrides the default per-chart (more right/top room for gauges and
+    long reference labels); titles longer than 40 chars drop to a 12px font so
+    they do not clip on the right edge."""
     _CART = {"scatter", "scattergl", "bar", "histogram", "histogram2d",
              "histogram2dcontour", "box", "violin", "heatmap", "contour",
              "waterfall", "ohlc", "candlestick"}
     _is_cart = any(getattr(_tr, "type", None) in _CART for _tr in fig.data)
+    _ttext = str(getattr(fig.layout.title, "text", None) or "")
+    _tsize = 12 if len(_ttext) > 40 else 14
+    _m = margin if margin is not None else dict(l=10, r=28, t=54, b=46)
     try:
         fig.update_layout(
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="#FAF9F6" if _is_cart else "rgba(0,0,0,0)",
             font=dict(family="Inter, sans-serif", color="#111827", size=12),
-            margin=dict(l=10, r=16, t=50, b=10),
+            margin=_m,
             title_font=dict(family="Plus Jakarta Sans, Inter, sans-serif",
-                            color="#111827", size=14),
-            legend=dict(font=dict(color="#3F3F46", size=11),
+                            color="#111827", size=_tsize),
+            colorway=["#0D9488", "#D97706", "#DC2626", "#0F766E", "#B45309",
+                      "#B91C1C", "#5EEAD4", "#FBBF24"],
+            legend=dict(orientation="h", xanchor="center", x=0.5, y=-0.16,
+                        yanchor="top", font=dict(color="#3F3F46", size=11),
                         bgcolor="rgba(0,0,0,0)", itemsizing="constant",
-                        itemwidth=24, borderwidth=0),
+                        itemwidth=24, borderwidth=0, traceorder="normal"),
         )
         if _is_cart:
             fig.update_xaxes(gridcolor="#E8E8EA", zerolinecolor="#E8E8EA",
@@ -478,9 +647,24 @@ def show(fig) -> None:
                              tickfont=dict(color="#3F3F46", size=11),
                              title_font=dict(color="#111827", size=12))
         for _tr in fig.data:
-            if getattr(_tr, "type", None) in ("treemap", "pie", "sunburst"):
+            _t = getattr(_tr, "type", None)
+            if _t in ("treemap", "pie", "sunburst"):
                 _tr.marker.line.width = 2
                 _tr.marker.line.color = "#FFFFFF"
+            else:
+                # Standardize risk / churn colours by trace name so every tab
+                # shares one palette (Low/Active=teal, Medium=amber, High/Churn=red).
+                _nm = (getattr(_tr, "name", None) or "").strip().lower()
+                _sc = _SEM_COLORS.get(_nm)
+                if _sc:
+                    try: _tr.marker.color = _sc
+                    except Exception: pass
+                    try: _tr.line.color = _sc
+                    except Exception: pass
+            if _t == "treemap":
+                # hide the dark breadcrumb pathbar above the treemap plot area
+                try: _tr.pathbar.visible = False
+                except Exception: pass
     except Exception:
         pass
     # humanize snake_case axis / legend / trace labels (tenure_band → Tenure Band)
@@ -503,10 +687,11 @@ def show(fig) -> None:
                 _cb.title.text = _humanize_label(_cb.title.text)
     except Exception:
         pass
+    _CFG = dict(displayModeBar=False)
     try:
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", config=_CFG)
     except TypeError:
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True, config=_CFG)
 
 
 def show_table(frame: pd.DataFrame) -> None:
@@ -529,10 +714,11 @@ def kpi(column, label: str, value: str, sub: str, color: str, icon: str = "",
 
 
 def section(title: str, subtitle: str = "", icon: str = "") -> None:
-    # icon kept for call compatibility; clean header = title + muted subtitle
-    # above a 1px hairline (no colored accent bar).
+    # icon kept for call compatibility. Title + subtitle are one tightly paired
+    # block (.sec-hd); the 1px hairline is the bottom edge of that block, so it
+    # sits below the pair — never between the title and its subtitle.
     st.markdown(
-        f'<div class="sec"><h3>{title}</h3><span>{subtitle}</span></div>',
+        f'<div class="sec"><div class="sec-hd"><h3>{title}</h3><span>{subtitle}</span></div></div>',
         unsafe_allow_html=True)
 
 
@@ -585,7 +771,7 @@ X_all = build_features_frame(data)
 
 # ---------- Sidebar ----------
 # Navigation first (top of sidebar) — grouped, no radio circles. The active
-# page is a DISABLED button styled as a #27272A fill + #FFFFFF text + #0D9488
+# page is a DISABLED button styled as a #1F2937 fill + #FFFFFF text + #0D9488
 # left bar; inactive items are clean links with a #27272A hover. Single source
 # of truth is st.session_state["nav_page"], set via on_click (no page reload, so
 # the Contract / Internet / Tenure filters and selected customer persist).
@@ -598,7 +784,7 @@ _NAV_GROUPS = [
     ("DECISIONING", ["Churn Prediction", "Explainable AI", "AI Retention Advisor",
                      "What-if", "Campaign"]),
     ("MODEL & DATA", ["Upload & Score", "Model Comparison", "Survival & Value",
-                      "Model Card", "Personas", "Reports", "Monitoring"]),
+                      "Model Card"]),
 ]
 
 
@@ -616,17 +802,33 @@ for _gi, (_gname, _gpages) in enumerate(_NAV_GROUPS):
 st.sidebar.divider()
 sb_head("Filters")
 contracts = st.sidebar.multiselect("Contract", sorted(data["contract"].unique()),
-                                   default=sorted(data["contract"].unique()))
+                                   default=sorted(data["contract"].unique()),
+                                   key="filter_contract")
 internet = st.sidebar.multiselect("Internet service", sorted(data["internet_service"].unique()),
-                                  default=sorted(data["internet_service"].unique()))
+                                  default=sorted(data["internet_service"].unique()),
+                                  key="filter_internet")
 tenure_max = int(data["tenure_months"].max())
 tenure_range = st.sidebar.slider("Tenure (months)", 0, tenure_max, (0, tenure_max),
                                  key="tenure_filter_v2")
 
 filtered = data[data["contract"].isin(contracts) & data["internet_service"].isin(internet)
                 & data["tenure_months"].between(*tenure_range)]
+def _reset_filters() -> None:
+    """Restore Contract / Internet / Tenure to their full-base defaults. Runs as
+    an on_click callback before the next run, so the sidebar widgets pick up the
+    reset values cleanly (no widget/session-state write-after-render conflict)."""
+    st.session_state["filter_contract"] = sorted(data["contract"].unique())
+    st.session_state["filter_internet"] = sorted(data["internet_service"].unique())
+    st.session_state["tenure_filter_v2"] = (0, int(data["tenure_months"].max()))
+
+
 if filtered.empty:
-    st.warning("No customers match these filters.")
+    st.markdown(
+        '<div class="empty-state"><div class="et">No customers match the current filters</div>'
+        '<div class="ed">The Contract, Internet service, or Tenure combination is too narrow. '
+        'Broaden one of them, or reset to the full base.</div></div>',
+        unsafe_allow_html=True)
+    st.button("Reset filters", key="reset_filters", on_click=_reset_filters)
     st.stop()
 active = filtered[filtered["churn"] == 0]
 sb_badge(f"{len(filtered):,}", f"selected · of {len(data):,}")
@@ -661,6 +863,12 @@ st.markdown(
     f'<a class="ws-export" href="{_export_href}" download="churn_intelligence_report.csv">'
     f'{ICON_EXPORT}<span>Export Report</span></a>'
     f'</div></div>', unsafe_allow_html=True)
+
+# Calm, non-blocking notice when a filter combination is valid but very sparse —
+# keeps the page readable instead of leaving near-empty chart cards.
+if 0 < len(filtered) < 10:
+    st.info(f"Only {len(filtered):,} customers match the current filter — some charts may "
+            f"look sparse. Widen Contract, Internet service, or Tenure to broaden the view.")
 
 # Top horizontal tab bar removed — the 12 pages are now vertical sidebar
 # navigation (the "NAVIGATION" radio above). Each section below is gated on
@@ -697,6 +905,127 @@ def public(facts: dict) -> dict:
     return {k: v for k, v in facts.items() if not k.startswith("_")}
 
 
+def customer_strip(customer_id: str, facts: dict) -> None:
+    """Compact one-line context strip for customer-focused tabs — ID, risk level,
+    tenure, monthly charge and churn status — so the active customer stays
+    visible without scrolling back to the sidebar."""
+    _rc = {"High": "#DC2626", "Medium": "#D97706", "Low": "#0D9488"}[facts["risk_level"]]
+    _churn = int(data.loc[data["customer_id"] == customer_id, "churn"].iloc[0])
+    _churn_txt, _churn_c = ("Churned", "#DC2626") if _churn == 1 else ("Active", "#0D9488")
+    st.markdown(
+        f'<div class="cstrip">'
+        f'<div class="grp"><span class="lbl">Customer</span>'
+        f'<span class="val mono">{customer_id}</span></div><span class="sep"></span>'
+        f'<div class="grp"><span class="lbl">Risk</span>'
+        f'<span class="badge" style="background:{_rc}">{facts["risk_level"]}</span></div>'
+        f'<span class="sep"></span>'
+        f'<div class="grp"><span class="lbl">Tenure</span>'
+        f'<span class="val mono">{facts["profile"]["tenure_months"]} mo</span></div>'
+        f'<span class="sep"></span>'
+        f'<div class="grp"><span class="lbl">Monthly charge</span>'
+        f'<span class="val mono">${facts["monthly_charges"]:,.2f}</span></div>'
+        f'<span class="sep"></span>'
+        f'<div class="grp"><span class="lbl">Status</span>'
+        f'<span class="val" style="color:{_churn_c}">{_churn_txt}</span></div>'
+        f'</div>', unsafe_allow_html=True)
+
+
+def _whatif_simulator(chosen: str, facts: dict) -> None:
+    """In-app What-if simulator with a live Before→After impact card. The model
+    callable is not exposed in app.py and whatif_tab.py is not editable in this
+    sandbox, so the simulated probability is a SHAP-decomposition ESTIMATE: it
+    starts from the customer's real baseline log-odds (data["churn_probability"]),
+    subtracts the model's expected value, and re-adds the population-mean SHAP
+    contribution for each lever the user changes. Grounded in the model's own
+    SHAP values (not a heuristic guess), it approximates model.predict_proba on
+    the modified row. The caller wraps this in try/except so the real whatif_tab
+    runs as a fallback if anything is off."""
+    import math
+    p0 = float(facts["churn_probability"])
+    z0 = math.log(p0 / (1.0 - p0)) if 0.0 < p0 < 1.0 else 0.0
+    _contrib = facts["_contrib"]
+    _x = facts["_x"]
+    base = z0 - float(_contrib.sum())
+    _FEATS = ["contract", "payment_method", "tech_support",
+              "online_security", "paperless_billing"]
+
+    def _opts(feat):
+        return sorted(X_all[feat].dropna().unique().tolist(), key=str)
+
+    def _mean_shap(feat, val):
+        _mask = (X_all[feat].values == val)
+        if _mask.sum() == 0:
+            return float(_contrib[feat])
+        return float(shap_df[feat].values[_mask].mean())
+
+    def _fmt(v):
+        if v is True:
+            return "Yes"
+        if v is False:
+            return "No"
+        return str(v)
+
+    _opt_cache = {f: _opts(f) for f in _FEATS}
+
+    def _idx(feat, val):
+        _o = _opt_cache[feat]
+        return _o.index(val) if val in _o else 0
+
+    section("Simulation levers",
+            "Adjust contract, add-ons and billing to see the estimated risk shift")
+    _r1a, _r1b = st.columns(2)
+    _new_contract = _r1a.selectbox("Contract", _opt_cache["contract"],
+        index=_idx("contract", _x["contract"]), format_func=_fmt, key="wf_contract")
+    _new_payment = _r1b.selectbox("Payment method", _opt_cache["payment_method"],
+        index=_idx("payment_method", _x["payment_method"]), format_func=_fmt, key="wf_payment")
+    _r2a, _r2b, _r2c = st.columns(3)
+    _new_tech = _r2a.selectbox("Tech support", _opt_cache["tech_support"],
+        index=_idx("tech_support", _x["tech_support"]), format_func=_fmt, key="wf_tech")
+    _new_sec = _r2b.selectbox("Online security", _opt_cache["online_security"],
+        index=_idx("online_security", _x["online_security"]), format_func=_fmt, key="wf_sec")
+    _new_paper = _r2c.selectbox("Paperless billing", _opt_cache["paperless_billing"],
+        index=_idx("paperless_billing", _x["paperless_billing"]), format_func=_fmt, key="wf_paper")
+
+    _vals = {"contract": _new_contract, "payment_method": _new_payment,
+             "tech_support": _new_tech, "online_security": _new_sec,
+             "paperless_billing": _new_paper}
+    z_sim = base + sum(_mean_shap(f, _vals[f]) for f in _FEATS)
+    p_sim = max(0.0, min(1.0, 1.0 / (1.0 + math.exp(-z_sim))))
+    _delta_abs = p_sim - p0
+    _delta_pct = (_delta_abs / p0 * 100.0) if p0 > 0 else 0.0
+    _monthly = float(facts["monthly_charges"])
+    _annual_protected = _monthly * 12.0 * max(0.0, p0 - p_sim)
+    _is_drop = _delta_abs < 0
+    _sim_c = "#0D9488" if _is_drop else "#DC2626"
+
+    st.markdown(
+        f'<div class="wf-card">'
+        f'<div class="wf-head">Simulation impact · Before vs. After '
+        f'<span style="font-size:.7rem;color:#9CA3AF;font-weight:500">(SHAP-based estimate)</span></div>'
+        f'<div class="wf-row">'
+        f'<div class="wf-grp"><span class="wf-lbl">Baseline risk</span>'
+        f'<span class="wf-big">{p0*100:.1f}%</span></div>'
+        f'<span class="wf-arrow">→</span>'
+        f'<div class="wf-grp"><span class="wf-lbl">Simulated risk</span>'
+        f'<span class="wf-big" style="color:{_sim_c}">{p_sim*100:.1f}%</span></div>'
+        f'<span class="wf-delta {"down" if _is_drop else "up"}">'
+        f'{"▼" if _is_drop else "▲"} {_delta_pct:+.1f}% risk</span>'
+        f'<div class="wf-grp"><span class="wf-lbl">Annual revenue protected</span>'
+        f'<span class="wf-big">${_annual_protected:,.0f}</span></div>'
+        f'</div>'
+        f'<div class="wf-bars">'
+        f'<div class="wf-bar-row"><span class="wf-bar-lbl">Baseline</span>'
+        f'<div class="wf-bar-bg"><div class="wf-bar-fill" style="width:{p0*100:.1f}%;background:#DC2626"></div></div>'
+        f'<span class="wf-bar-val">{p0*100:.1f}%</span></div>'
+        f'<div class="wf-bar-row"><span class="wf-bar-lbl">Simulated</span>'
+        f'<div class="wf-bar-bg"><div class="wf-bar-fill" style="width:{p_sim*100:.1f}%;background:{_sim_c}"></div></div>'
+        f'<span class="wf-bar-val">{p_sim*100:.1f}%</span></div>'
+        f'</div></div>', unsafe_allow_html=True)
+    if _delta_abs >= 0:
+        st.caption("These levers do not lower this customer's estimated risk — try a longer "
+                   "contract or adding tech support / online security for a bigger drop.")
+
+
 @st.cache_data(show_spinner="Writing the recommendation...")
 def cached_recommendation(customer_id: str, use_llm: bool) -> dict:
     return generate_recommendation(public(customer_facts(customer_id)), use_llm)
@@ -704,6 +1033,12 @@ def cached_recommendation(customer_id: str, use_llm: bool) -> dict:
 
 # ---------- A. Executive Overview ----------
 if page == "Executive Overview":
+    st.markdown(
+        '<div class="tab-head">'
+        '<div class="t">Executive Overview</div>'
+        '<div class="d">High-level portfolio performance, churn risk distribution, '
+        'and revenue at risk across active customer segments.</div>'
+        '</div>', unsafe_allow_html=True)
     section("Portfolio snapshot", "Active customers in the current filter")
     _churned = int(filtered["churn"].sum())
     _churn_rate = 100 * filtered["churn"].mean()
@@ -721,8 +1056,8 @@ if page == "Executive Overview":
         "#D97706", ICON_TREND_DOWN, "#B45309", insight=f"{_churned:,} customers lost")
     kpi(k[3], "High-risk active", f"{_high_risk:,}", "can still be retained",
         "#DC2626", ICON_FLAME, "#B91C1C", insight=f"{_high_risk_share:.1f}% of active base")
-    kpi(k[4], "Revenue at risk", f"${_rev_at_risk:,.0f}", "monthly, probability x charge",
-        "#D97706", ICON_DOLLAR, "#B45309", insight=f"Avg ${_avg_rev:.2f} / high-risk user")
+    kpi(k[4], "Revenue at risk", f"${_rev_at_risk:,.0f}", "monthly, probability × charge",
+        "#D97706", ICON_DOLLAR, "#B45309", insight=f"Avg ${_avg_rev:.2f} / user")
     st.caption("High-risk and revenue at risk cover ACTIVE customers. Scores for customers the "
                "model was trained on are slightly optimistic.")
     section("Risk & revenue mix", "Where the exposure concentrates")
@@ -731,17 +1066,30 @@ if page == "Executive Overview":
         show(charts.risk_donut(active))
     with right:
         show(charts.revenue_treemap(active))
+    st.caption("High-risk segment actions")
+    _ea1, _ea2, _ = st.columns([1.2, 1.6, 2.2])
+    _ea1.button("Target →", on_click=_nav_to, args=("Campaign",),
+                key="eo_act_campaign", use_container_width=True)
+    _ea2.button("Simulate actions →", on_click=_nav_to, args=("What-if",),
+                key="eo_act_whatif", use_container_width=True)
     section("Lift & segments", "Model ranking quality and contract effect")
     left, right = st.columns(2)
     with left:
-        show(charts.gain_curve(filtered))
+        show(charts.gain_curve(filtered), margin=dict(l=10, r=28, t=66, b=46))
     with right:
-        show(charts.churn_rate_bar(filtered, "contract", "Churn rate by contract"))
+        show(charts.churn_rate_bar(filtered, "contract", "Churn rate by contract"),
+             margin=dict(l=10, r=40, t=54, b=46))
     st.caption("Gain curve is computed on all customers in the filter, so it is slightly optimistic "
                "(the honest test-set result is in reports/model_evaluation.md).")
 
 # ---------- B. Customer Analytics ----------
 if page == "Customer Analytics":
+    st.markdown(
+        '<div class="tab-head">'
+        '<div class="t">Customer Analytics</div>'
+        '<div class="d">Deep-dive behavior, tenure patterns, service adoption, '
+        'and billing trends across customer cohorts.</div>'
+        '</div>', unsafe_allow_html=True)
     section("Distribution & segments", "How churn spreads across the base")
     c1, c2 = st.columns(2)
     with c1:
@@ -766,13 +1114,18 @@ if page == "Customer Analytics":
 facts = customer_facts(chosen)
 risk_color = {"High": "#DC2626", "Medium": "#D97706", "Low": "#0D9488"}[facts["risk_level"]]
 if page == "Churn Prediction":
-    st.markdown(f"### Customer {chosen} "
-                f'<span class="badge" style="background:{risk_color}">{facts["risk_level"]} risk</span>',
-                unsafe_allow_html=True)
+    st.markdown(
+        '<div class="tab-head">'
+        '<div class="t">Churn Prediction</div>'
+        '<div class="d">Individual churn risk score, projected monthly revenue at risk, '
+        'and primary risk factors for the selected customer.</div>'
+        '</div>', unsafe_allow_html=True)
+    customer_strip(chosen, facts)
     st.caption("MODEL PREDICTION (statistical model)")
     left, right = st.columns([1, 1])
     with left:
-        show(charts.probability_gauge(facts["churn_probability"], MEDIUM_T, HIGH_T))
+        show(charts.probability_gauge(facts["churn_probability"], MEDIUM_T, HIGH_T),
+             margin=dict(l=20, r=40, t=54, b=46))
     with right:
         m1, m2 = st.columns(2)
         kpi(m1, "Monthly charge", f"${facts['monthly_charges']:,.2f}", "current bill",
@@ -796,6 +1149,13 @@ if page == "Churn Prediction":
 
 # ---------- D. Explainable AI ----------
 if page == "Explainable AI":
+    st.markdown(
+        '<div class="tab-head">'
+        '<div class="t">Explainable AI</div>'
+        '<div class="d">Compare model-wide feature importance against local SHAP drivers '
+        "pushing this customer's churn risk up or down.</div>"
+        '</div>', unsafe_allow_html=True)
+    customer_strip(chosen, facts)
     section("Global vs local drivers", "Model-wide importance versus this customer")
     left, right = st.columns(2)
     with left:
@@ -808,6 +1168,13 @@ if page == "Explainable AI":
 
 # ---------- E. AI Retention Advisor ----------
 if page == "AI Retention Advisor":
+    st.markdown(
+        '<div class="tab-head">'
+        '<div class="t">AI Retention Advisor</div>'
+        '<div class="d">Tailored retention diagnosis, recommended intervention offer, '
+        'and ready-to-send outreach guidance for the selected customer.</div>'
+        '</div>', unsafe_allow_html=True)
+    customer_strip(chosen, facts)
     section("Recommendation", f"Personalised retention plan for {chosen}")
     provider = get_provider()
     use_llm = st.checkbox(
@@ -815,12 +1182,46 @@ if page == "AI Retention Advisor":
         else "LLM not configured (using the rule-based engine)",
         value=False, disabled=provider is None)
     rec = cached_recommendation(chosen, use_llm)
-    st.markdown(f"**RECOMMENDATION** "
-                f'<span class="pill-chip">{rec["source"]}</span>  |  priority: '
-                f"**{rec['priority']}**", unsafe_allow_html=True)
-    st.write(rec["recommendation"])
-    st.write(f"**Suggested action:** {rec['suggested_action']}")
-    st.write(f"**Expected objective:** {rec['expected_objective']}")
+    # 1) Primary churn drivers (SHAP impact weights) + 2) Recommended retention offer
+    _drv = facts["drivers_up"] or [{"description": "None above the impact threshold", "impact": 0.0}]
+    _drv_html = "".join(
+        f'<li><span>{d["description"]}</span><span class="w">+{d["impact"]:.2f}</span></li>'
+        for d in _drv[:5])
+    st.markdown(
+        f'<div class="adv-grid">'
+        f'<div class="adv-block"><div class="h">Primary churn drivers</div>'
+        f'<ul class="adv-drivers">{_drv_html}</ul></div>'
+        f'<div class="adv-block adv-offer"><div class="h">Recommended retention offer '
+        f'<span class="pill-chip">{rec["source"]}</span> · priority {rec["priority"]}</div>'
+        f'<div class="t">{rec["suggested_action"]}</div>'
+        f'<div class="d">{rec["recommendation"]}</div>'
+        f'<div class="e">Expected: {rec["expected_objective"]}</div></div>'
+        f'</div>', unsafe_allow_html=True)
+    # 3) Ready-to-send outreach script with channel toggle + one-click copy
+    _chan = st.radio("Outreach channel", ["Email", "Call script"],
+                     horizontal=True, key="adv_channel")
+    section("Ready-to-send outreach script", f"{_chan.lower()} · customer {chosen}")
+    if _chan == "Email":
+        _script = (f"Subject: A loyalty offer to keep you with us\n\n"
+                   f"Dear customer {chosen},\n\n"
+                   f"Thank you for being part of our service. Based on a quick review of your "
+                   f"account, we would like to offer: {rec['suggested_action']}.\n\n"
+                   f"Why: {rec['recommendation']}\n\n"
+                   f"What to expect: {rec['expected_objective']}.\n\n"
+                   f"To take this up, reply to this email or call us and quote your customer "
+                   f"ID {chosen}.\n\nWarm regards,\nRetention Team")
+    else:
+        _script = (f"Call script — customer {chosen}\n\n"
+                   f"Opening: \"Hello, this is [agent] from the retention team. Do you have "
+                   f"two minutes?\"\n\n"
+                   f"Reason for call: {rec['suggested_action']}\n\n"
+                   f"Talking points: {rec['recommendation']}\n\n"
+                   f"Offer to make: {rec['suggested_action']}\n"
+                   f"Expected outcome: {rec['expected_objective']}\n\n"
+                   f"Closing: \"Would you like me to apply this to your account today?\"")
+    st.code(_script, language="text")
+    st.download_button("⬇ Download script", _script.encode("utf-8"),
+                       file_name=f"outreach_{chosen}.txt", mime="text/plain")
 
     st.divider()
     section("Contact list", "Highest revenue at risk — call these first")
@@ -845,10 +1246,65 @@ if page == "Upload & Score":
 
 # ---------- G. What-if ----------
 if page == "What-if":
-    whatif_tab.render(data, chosen)
+    st.markdown(
+        '<div class="tab-head">'
+        '<div class="t">What-if Simulator</div>'
+        '<div class="d">Test contract, add-on, and billing changes to simulate how churn '
+        'probability and protected annual revenue respond.</div>'
+        '</div>', unsafe_allow_html=True)
+    customer_strip(chosen, facts)
+    try:
+        _whatif_simulator(chosen, facts)
+    except Exception:
+        whatif_tab.render(data, chosen)
 
 # ---------- H. Campaign simulator ----------
 if page == "Campaign":
+    st.markdown(
+        '<div class="tab-head">'
+        '<div class="t">Retention Campaign</div>'
+        '<div class="d">Prioritize high-risk active customers, model intervention budget vs. '
+        'expected revenue saved, and export target lists.</div>'
+        '</div>', unsafe_allow_html=True)
+    section("Retention ROI & budget", "Plan campaign economics before launch")
+    _co1, _co2 = st.columns(2)
+    _offer_cost = _co1.slider("Offer cost per customer ($)", 0, 200, 25, step=5, key="camp_offer_cost")
+    _save_rate = _co2.slider("Expected save rate (%)", 0, 100, 30, step=5, key="camp_save_rate")
+    _hr = active[active["risk_level"] == "High"]
+    _hr_count = int(len(_hr))
+    _annual_rev_at_risk = float(_hr["revenue_at_risk"].sum()) * 12.0
+    _total_cost = _hr_count * _offer_cost
+    _projected_saved = _annual_rev_at_risk * _save_rate / 100.0
+    _roi = (_projected_saved / _total_cost) if _total_cost > 0 else 0.0
+
+    def _roi_kpi(col, label, value, unit="", roi=False):
+        col.markdown(
+            f'<div class="roi-kpi"><div class="l">{label}</div>'
+            f'<div class="v{" roi" if roi else ""}">{value}<span class="u">{unit}</span></div></div>',
+            unsafe_allow_html=True)
+
+    _k1, _k2, _k3, _k4 = st.columns(4)
+    _roi_kpi(_k1, "Targeted high-risk", f"{_hr_count:,}", " customers")
+    _roi_kpi(_k2, "Total campaign cost", f"${_total_cost:,.0f}", "")
+    _roi_kpi(_k3, "Projected annual saved", f"${_projected_saved:,.0f}", "")
+    _roi_kpi(_k4, "Net ROI", f"{_roi:.1f}x", "", roi=True)
+    section("Priority outreach list", "High-risk customers by annual value at risk")
+    if _hr_count == 0:
+        st.info("No high-risk active customers in the current filter.")
+    else:
+        _camp = _hr.sort_values("revenue_at_risk", ascending=False).head(50)
+        _camp_tbl = _camp[["customer_id", "churn_probability", "monthly_charges",
+                           "revenue_at_risk"]].copy()
+        _camp_tbl.columns = ["Customer ID", "Churn risk %", "Monthly charge $",
+                             "Annual value at risk $"]
+        _camp_tbl["Churn risk %"] = (_camp_tbl["Churn risk %"] * 100).round(1)
+        _camp_tbl["Monthly charge $"] = _camp_tbl["Monthly charge $"].round(2)
+        _camp_tbl["Annual value at risk $"] = (_camp_tbl["Annual value at risk $"] * 12).round(0)
+        show_table(_camp_tbl)
+        st.download_button("⬇ Download campaign CSV",
+            _camp[["customer_id", "churn_probability", "risk_level",
+                   "monthly_charges", "revenue_at_risk"]].to_csv(index=False),
+            file_name="campaign_priority.csv", mime="text/csv")
     campaign_tab.render(data, meta)
 
 # ---------- I. Model card ----------

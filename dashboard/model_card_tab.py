@@ -28,16 +28,31 @@ def render(data: pd.DataFrame, metadata: dict) -> None:
     m = held_out_metrics(pool["churn"], pool["churn_probability"], metadata["threshold"])
 
     st.subheader("Overview")
-    o1, o2, o3, o4 = st.columns(4)
-    o1.markdown("<div style='font-size:.85rem;color:#6b7280'>Model</div>"
-                f"<div style='font-size:1.4rem;font-weight:600'>{metadata['model_name']}</div>",
-                unsafe_allow_html=True)
-    o2.metric("Trained on", f"{metadata['trained_on_rows']:,} customers")
+    o1, o2, o3, o4 = st.columns(4, gap="large")
+
+    o1.markdown(
+        "<div style='font-size:.85rem;color:#6b7280'>Model</div>"
+        f"<div style='font-size:1.4rem;font-weight:600'>{metadata['model_name']}</div>",
+        unsafe_allow_html=True,
+    )
+
+    o2.markdown(
+        "<div style='font-size:.85rem;color:#6b7280'>Trained on</div>"
+        "<div style='display:flex;align-items:baseline;gap:6px;white-space:nowrap'>"
+        f"<span style=\"font-family:'IBM Plex Mono',monospace;font-size:1.75rem;font-weight:600;color:#111827;\">{metadata['trained_on_rows']:,}</span>"
+        "<span style='font-size:0.9rem;color:#52525b;'>customers</span>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
     o3.metric("Decision threshold", f"{metadata['threshold']:.2f}")
     o4.metric("Features", len(metadata["feature_columns"]))
-    st.caption(f"Trained {metadata['trained_at_utc'][:10]} | random seed {metadata['random_seed']} | "
-               f"scikit-learn {sklearn.__version__}")
 
+    st.caption(
+        f"Trained {metadata['trained_at_utc'][:10]} | random seed {metadata['random_seed']} | "
+        f"scikit-learn {sklearn.__version__}"
+    )
+    
     st.subheader("Intended use")
     left, right = st.columns(2)
     left.markdown("**Intended**\n"
