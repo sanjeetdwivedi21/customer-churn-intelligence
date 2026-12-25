@@ -1,0 +1,17 @@
+# Render Blueprint: New > Blueprint > pick this repo, and Render fills in the settings below.
+# It runs the existing Dockerfile (the same image as the Streamlit app) but starts the API instead.
+services:
+  - type: web
+    name: churn-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerCommand: python -m api.serve
+    healthCheckPath: /health
+    plan: free                      # switch to "starter" before a client demo: free instances sleep when idle
+    envVars:
+      - key: CORS_ORIGIN_REGEX      # lets any *.vercel.app site call the API; tighten later with CORS_ORIGINS
+        value: https://.*[.]vercel[.]app
+      - key: NVIDIA_API_KEY         # optional: enables the Advisor's LLM button. Leave empty for now.
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
