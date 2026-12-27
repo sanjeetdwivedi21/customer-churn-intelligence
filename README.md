@@ -2,7 +2,11 @@
 
 ![tests](https://github.com/sanjeetdwivedi21/customer-churn-intelligence/actions/workflows/tests.yml/badge.svg)
 
-**Live demo:** https://customer-churn-ai-analytics.streamlit.app/
+**Live demos**
+- Web dashboard (Next.js on Vercel, with sign-in): https://customer-churn-livid.vercel.app/
+- Original Streamlit dashboard: https://customer-churn-ai-analytics.streamlit.app/
+
+> The web app talks to a FastAPI service on Render's free plan. After a quiet period the first request can take about a minute while the service wakes up.
 
 An end-to-end project that predicts which telecom customers are likely to leave, explains why, and turns the predictions into a prioritised retention contact list. It covers SQL, exploratory analysis, machine learning, explainable AI (SHAP), retention recommendations, business simulators and an interactive Streamlit dashboard.
 
