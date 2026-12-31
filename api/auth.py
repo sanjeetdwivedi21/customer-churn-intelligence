@@ -2,10 +2,14 @@
 
 Settings (environment variables on the API host):
   AUTH_USERS        who may sign in: "alice:her-password,bob:pbkdf2_sha256$..." (hashes: python -m api.auth_hash).
-                    If it is empty, sign-in is OFF and the API is open (fine for local development).
+                    If it is empty (and AUTH_ALLOW_ANY is off), sign-in is OFF and the API is open
+                    (fine for local development).
   AUTH_SECRET       a long random string that signs the session tokens. Set it, or everyone is signed
                     out whenever the server restarts.
   AUTH_TOKEN_HOURS  how long a sign-in lasts (default 8).
+  AUTH_ALLOW_ANY    "1" turns on DEMO GUEST MODE: any non-empty name and password gets in as a guest.
+                    Names listed in AUTH_USERS still need their own password. This is a gate for a
+                    public demo, not security: anyone can get a token.
 
 The browser keeps the token it gets from /auth/login and sends it as "Authorization: Bearer <token>".
 A token cannot be forged without AUTH_SECRET, and expires by itself.
@@ -30,6 +34,7 @@ from api.auth_hash import verify_password
 log = logging.getLogger("churn.auth")
 PUBLIC_PATHS = {"/health", "/auth/status", "/auth/login"}
 _DUMMY = "pbkdf2_sha256$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+GUEST_NAME_MAX = 40
 
 
 def _b64(data: bytes) -> str:
@@ -49,6 +54,12 @@ def parse_users(raw: str) -> dict[str, str]:
         if sep and name and secret:
             users[name.lower()] = secret
     return users
+
+
+def guest_name(raw: str) -> str:
+    """A tidy display name for a guest: lower case, single spaces, printable, at most 40 characters."""
+    cleaned = " ".join("".join(ch for ch in raw if ch.isprintable()).split()).lower()
+    return cleaned[:GUEST_NAME_MAX]
 
 
 class FailureLimiter:
@@ -84,21 +95,26 @@ class FailureLimiter:
 
 
 class AuthConfig:
-    def __init__(self, users: dict[str, str], secret: bytes, ttl_hours: float = 8.0):
+    def __init__(self, users: dict[str, str], secret: bytes, ttl_hours: float = 8.0,
+                 allow_any: bool = False):
         self.users, self.secret, self.ttl = users, secret, int(ttl_hours * 3600)
+        self.allow_any = allow_any
 
     @classmethod
     def from_env(cls) -> "AuthConfig":
         users = parse_users(os.getenv("AUTH_USERS", ""))
+        allow_any = os.getenv("AUTH_ALLOW_ANY", "").strip().lower() in {"1", "true", "yes", "on"}
         secret = os.getenv("AUTH_SECRET", "")
-        if users and not secret:
+        if (users or allow_any) and not secret:
             log.warning("AUTH_SECRET is not set: a temporary one is used and everyone is signed out on restart.")
+        if allow_any:
+            log.warning("AUTH_ALLOW_ANY is on: anyone can sign in as a guest. This is a demo gate, not security.")
         return cls(users, secret.encode() if secret else secrets.token_bytes(32),
-                   float(os.getenv("AUTH_TOKEN_HOURS", "8")))
+                   float(os.getenv("AUTH_TOKEN_HOURS", "8")), allow_any)
 
     @property
     def required(self) -> bool:
-        return bool(self.users)
+        return bool(self.users) or self.allow_any
 
     def _sign(self, body: str) -> str:
         return _b64(hmac.new(self.secret, body.encode(), hashlib.sha256).digest())
@@ -114,7 +130,9 @@ class AuthConfig:
             if not hmac.compare_digest(signature, self._sign(body)):
                 return None
             data = json.loads(_unb64(body))
-            return str(data["u"]) if data["exp"] > time.time() and str(data["u"]) in self.users else None
+            user = str(data["u"])
+            known = user in self.users or self.allow_any      # guests only exist in guest mode
+            return user if data["exp"] > time.time() and known else None
         except (ValueError, KeyError, TypeError):
             return None
 
@@ -151,7 +169,10 @@ def build_router(cfg: AuthConfig, limiter: FailureLimiter) -> APIRouter:
     @router.get("/status")
     def status() -> dict:
         """Does this API ask for a sign-in? (The dashboard checks this on load.)"""
-        return {"required": cfg.required}
+        answer = {"required": cfg.required}
+        if cfg.allow_any:
+            answer["open_demo"] = True      # only present in guest mode, so the usual answer is unchanged
+        return answer
 
     @router.post("/login")
     def login(body: Login) -> dict:
@@ -161,6 +182,13 @@ def build_router(cfg: AuthConfig, limiter: FailureLimiter) -> APIRouter:
         if limiter.blocked(name):
             raise HTTPException(status_code=429, detail="Too many attempts. Please wait a few minutes and try again.")
         stored = cfg.users.get(name)
+        if stored is None and cfg.allow_any:
+            guest = guest_name(body.username)
+            if guest in cfg.users:                 # a tidied-up spelling of a real account: use the password path
+                raise HTTPException(status_code=401, detail="Incorrect username or password.")
+            if not guest or not body.password.strip():
+                raise HTTPException(status_code=400, detail="Enter a name and a password to continue.")
+            return {"token": cfg.make_token(guest), "user": guest, "expires_in": cfg.ttl, "guest": True}
         ok = verify_password(body.password, stored if stored is not None else _DUMMY)   # same work either way
         if stored is None or not ok:
             limiter.fail(name)
